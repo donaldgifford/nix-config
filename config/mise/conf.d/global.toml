@@ -10,7 +10,12 @@ go = "1.26.6"
 # renovate: datasource=node-version depName=node
 node = "24.22.1"
 # renovate: datasource=github-tags depName=rust-lang/rust
-rust = "1.93.1"
+rust = { version = "1.93.1", mr_boxington = true }
+# Cargo build cache shared across worktrees (INV-0005). mr_boxington above makes
+# mise run cargo through it. The option lives on the rust entry, so a project
+# that pins its own rust needs the same option (and this tool) in its mise.toml.
+# renovate: datasource=github-releases depName=jdx/mr-boxington
+mr-boxington = "1.31.0"
 # renovate: datasource=github-releases depName=astral-sh/uv
 uv = "0.10.11"
 # python = "3.13" — partial version, mise resolves to latest 3.13.x; skip renovate
