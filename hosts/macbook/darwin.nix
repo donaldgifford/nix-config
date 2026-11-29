@@ -79,6 +79,9 @@
       "git-filter-repo" # git filter repo
       "poppler" # pdf renderer
       "pngquant" # https://pngquant.org/
+      # C library for CMake builds: mise can't install libraries, and CMake
+      # finds /opt/homebrew on its own. cmake/ninja come from each project's mise.
+      "libuv"
     ];
 
     # GUI applications
