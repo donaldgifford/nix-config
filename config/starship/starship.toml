@@ -23,7 +23,7 @@ $aws\
 $time\
 """
 
-palette = 'tokyonight_dark'
+palette = 'warm_burnout_dark'
 
 [fill]
 symbol = " "
