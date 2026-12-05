@@ -19,6 +19,7 @@ Design docs, plans, and implementation docs can reference investigations by ID
 | INV-0002 | Evaluate herdr as tmux replacement | Open | 2026-07-06 | Donald Gifford | [0002-evaluate-herdr-as-tmux-replacement.md](0002-evaluate-herdr-as-tmux-replacement.md) |
 | INV-0004 | Audit Rex settings for Home Manager | Concluded | 2026-11-26 | Donald Gifford | [0004-audit-rex-settings-for-home-manager.md](0004-audit-rex-settings-for-home-manager.md) |
 | INV-0005 | Compare mr boxington and kache for Rust build caching | In Progress | 2026-11-29 | Donald Gifford | [0005-compare-mr-boxington-and-kache-for-rust-build-caching.md](0005-compare-mr-boxington-and-kache-for-rust-build-caching.md) |
+| INV-0006 | Post-quantum readiness of SSH and git signing in this setup | In Progress | 2026-12-03 | Donald Gifford | [0006-post-quantum-readiness-of-ssh-and-git-signing-in-this-setup.md](0006-post-quantum-readiness-of-ssh-and-git-signing-in-this-setup.md) |
 <!-- markdownlint-restore -->
 <!-- END DOCZ AUTO-GENERATED -->
 <!-- BEGIN DOCZ AUTO-GENERATED -->
