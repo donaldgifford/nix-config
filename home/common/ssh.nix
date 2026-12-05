@@ -14,6 +14,14 @@ let
       "~/.1password/agent.sock";
 in
 {
+  # Public half of the 1Password item "Github-RSA" (RSA 4096). ssh uses it to
+  # pick that key out of the 1Password agent; the private half never leaves
+  # 1Password. RSA is the interim type until 1Password and GitHub accept
+  # ssh-mldsa44-ed25519. See INV-0006.
+  home.file.".ssh/github-rsa.pub".text = ''
+    ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDhrrr+3SOUeZ99giiuZGsu2zNvfTEjWPzMhnbz+AtUKloseiBxQXnnXyGRibcBwzV78obO+umnB6grWBs+r21SJUr5tFWeKLvl1Qb4ZXcbekeAC7hXFa8SDULG5G3Ow+uB9xGB2en6bZ7PGLQ0ulAF6AII8igiouxin3zYKxLFfUkxgqs4lj4HGSYUFbu5vQoqx4yRYJzGMW/fz9Y/ROjyn8hCAazDQZnCp+8oIZPqZDUqemqMbWaPkbiYbYLXHOeWBmfyQJsc6gdLdC6zTkU10d4gBJQnk3EsP7mvJk9bolKAC4ad5QKoZfrhKqyJZjsrcmX5LcZ5h4T7EdgowKMFZXaUJWkVBEphGZlZuhKIFX7E2DvhAGAr/iWcinCcElQ2JZ47dlNAoCy8I+GWCCmC+D+KtbE8AXhXwjp0e/aaZIiMmMkC6FwvkAXjgLUeUkW0RdblKOFIrfVZIJ60OGwp51gs3DpIw0h2BRnUIPs8KDJfU2MKLj+bTCj99VBy6/zSjIeSqPxwzcPPNvU1NOL68wwW/CUcALENk+y7vH2xtSIlMmP4jOOGKPOWLF4DVXiR1jKDQpRzg2XU6TUxmNQ0xwYLSXEshA2F19nvK3AH6J3RlVCOk/ROtEigZJ4ujww0i27jMu5Ikum6YZ5/8sY3ziCs+eM7sBNQcb7EH29B1w== Github-RSA
+  '';
+
   programs.ssh = {
     enable = true;
     # nixpkgs OpenSSH instead of the copy macOS ships (10.5 as of macOS 27.2):
@@ -126,7 +134,7 @@ in
       # ── GitHub ──────────────────────────────────────────────────────────────
       "github.com" = {
         User = "git";
-        IdentityFile = "~/.ssh/github.pub";
+        IdentityFile = "~/.ssh/github-rsa.pub";
       };
 
       # ── r740a (fartlab) ───────────────────────────────────────────────────
