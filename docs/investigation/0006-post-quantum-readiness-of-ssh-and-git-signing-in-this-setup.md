@@ -27,6 +27,7 @@ created: 2026-12-03
   - [The interim key type works everywhere today](#the-interim-key-type-works-everywhere-today)
   - [OpenSSH 10.6 is available to the laptop through the flake](#openssh-106-is-available-to-the-laptop-through-the-flake)
   - [The workstation's SSH server allows password login](#the-workstations-ssh-server-allows-password-login)
+  - [PGP keys are RSA or older, and none can be post-quantum yet](#pgp-keys-are-rsa-or-older-and-none-can-be-post-quantum-yet)
   - [Private key files are left on the laptop's disk](#private-key-files-are-left-on-the-laptops-disk)
 - [Conclusion](#conclusion)
   - [Exposure level](#exposure-level)
@@ -244,6 +245,42 @@ The workstation's flake input gives it OpenSSH 10.5p1, so it has the same
 experimental key type as the laptop. The machine was unreachable during this
 investigation, so the running version was not confirmed.
 
+### PGP keys are RSA or older, and none can be post-quantum yet
+
+Commit signing here uses SSH keys, so PGP keys are not part of the daily
+path. They still matter in two places.
+
+Keys registered on the GitHub account, which verify older commits:
+
+| Key id | Type | State |
+| --- | --- | --- |
+| `0F92821B61D64121` | DSA 3072 with ElGamal 3072 | Valid to 2028-12-29 |
+| `DB322CD08032178C` | RSA 3072 | Expired 2026-04-04 |
+| `9352A0DA14B998B9` | RSA 4096 | Expired 2026-06-30 |
+
+Keys this laptop holds the private half of:
+
+| Key id | Type | Used for |
+| --- | --- | --- |
+| `2E2CEA0BC2BD8D59` | RSA 4096 | Signing release packages. Referenced by the release config of about fifteen repos. Registered on the GitHub account on 2026-12-05. |
+| `53F0F54287D7AD23` | RSA 4096 | Signing the tflint plugin |
+
+- **None is an elliptic-curve key,** so the suspected attack does not apply.
+  RSA 4096 is inside the advisory's interim guidance. DSA is on the
+  advisory's list of algorithms to move off, by the analysis's account.
+- **Removing a key from GitHub** turns every commit it signed to Unverified.
+  The old keys should stay.
+- **Post-quantum PGP signatures are not available.** GnuPG 2.5.24, the
+  version installed, lists Kyber as its only post-quantum algorithm
+  (`gpg --version`), and Kyber is for encryption. The standard exists: RFC
+  9980, June 2026, defines ML-DSA composites for OpenPGP. GnuPG follows a
+  different specification, and its maintainer's stated target for
+  post-quantum signing is summer 2027. Both of those points come from a
+  search summary and were not read at the source.
+- **A copy of the package signing key sat in `~/.ssh`** as a plain file with
+  no passphrase. The same key is in the GnuPG keyring and in 1Password
+  (compared by fingerprint), so the file was deleted on 2026-12-05.
+
 ### Private key files are left on the laptop's disk
 
 `~/.ssh` holds private key files from before the move to the 1Password agent.
@@ -307,10 +344,12 @@ These are config changes in this repo. Each can be reverted with one commit.
 - [x] **Install OpenSSH 10.6 from nixpkgs for the laptop.**
       `programs.ssh.package` in `home/common/ssh.nix`. The build gives
       10.6p1 with the final `ssh-mldsa44-ed25519` key type.
-- [ ] **After the switch, confirm both took effect.**
-      `ssh -V` should say 10.6, and `ssh -G github.com` should list
-      `mlkem768x25519-sha256` first. The override of Apple's file is reasoned
-      from OpenSSH's documented order and was not testable before a switch.
+- [x] **After the switch, confirm both took effect.** Confirmed on
+      2026-12-05. A new shell resolves `ssh` to 10.6p1. With the real config,
+      system files included, both the new client and Apple's negotiate
+      `mlkem768x25519-sha256` with github.com and four homelab hosts, so the
+      user config does override Apple's file. Logins to GitHub and one
+      homelab host through the 1Password agent work on the new client.
 - [ ] **Turn off password login on the workstation.**
       `hosts/workstation/configuration.nix`. Test key login first.
 - [ ] **Remove the old private key files from `~/.ssh`,** by hand. Check
@@ -335,6 +374,27 @@ item, a registration, and a config edit.
 This is worth doing for the GitHub login key first, because its public half
 is published.
 
+Progress:
+
+- [x] **GitHub login key.** New 1Password item `Github-RSA` (RSA 4096),
+      registered on GitHub. The `github.com` block in `home/common/ssh.nix`
+      points at it, and its public file is now managed by Home Manager.
+      A login using only this key succeeds.
+- [x] **Commit signing key.** New 1Password item `Github-Signing-RSA`
+      (RSA 4096), registered on GitHub as a signing key. `signingkey` in
+      `home/common/git.nix` points at it. A test signature made through
+      `op-ssh-sign` verifies. The old Ed25519 signing key stays registered.
+- [ ] Remove the old Ed25519 login key (`Github`) from GitHub, once the new
+      one has been in use for a while.
+- [ ] Replace the two other Ed25519 login keys on the account (phone and
+      remote host) and identify the two keys nobody has the private half of.
+- [ ] Workstation: `home/linux/git.nix` still signs with the old key, and
+      the workstation still authorizes the old key for login.
+- [ ] CGForge signing key.
+- [x] Register the RSA 4096 package signing key (`2E2CEA0BC2BD8D59`) on the
+      GitHub account, so tags or commits signed with it show as verified.
+      Done on 2026-12-05; its email address shows as verified.
+
 ### Needs an app or another change first
 
 | Goal | Waiting on | What to watch |
@@ -343,6 +403,7 @@ is published.
 | ML-DSA signing of commits | 1Password's `op-ssh-sign`, and GitHub verifying that key type | Same, plus the GitHub changelog |
 | ML-DSA login to GitHub | GitHub accepting the key type | GitHub changelog and community discussion 214640 |
 | ML-DSA login to homelab hosts | The servers moving to OpenSSH 10.6 or newer | The homelab investigation |
+| Post-quantum PGP signatures for release signing | GnuPG adding a post-quantum signature algorithm, and GitHub verifying it | GnuPG release notes |
 | OpenSSH 10.6 on the workstation | Its nixpkgs input moving to a release with 10.6 | The workstation's stable input |
 | The same client settings on the workstation | `home/linux/ssh.nix` is a separate fork on an older Home Manager | Port the changes when that fork is updated |
 
@@ -354,7 +415,6 @@ and is not recommended yet.
 
 - Tailscale, which the laptop installs as a Homebrew cask. Its tunnels use
   X25519.
-- The GPG suite, also a cask. Git signing here uses SSH, not GPG.
 - TLS used by Nix, Homebrew and mise downloads.
 - The two hosts in the SSH config that did not answer.
 
