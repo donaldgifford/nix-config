@@ -16,6 +16,10 @@ in
 {
   programs.ssh = {
     enable = true;
+    # nixpkgs OpenSSH instead of the copy macOS ships (10.5 as of macOS 27.2):
+    # 10.6 is the first release with the final ssh-mldsa44-ed25519 key type,
+    # and Apple's only moves with an OS update. See INV-0006.
+    package = pkgs.openssh;
     enableDefaultConfig = false;
     # 1Password SSH Bookmarks auto-generated config — must come first so
     # per-host key mappings take precedence over our own blocks.
@@ -30,6 +34,13 @@ in
         # and servers kick us out with "Too many authentication failures"
         # before hitting the right one.
         IdentitiesOnly = "yes";
+        # Post-quantum hybrids only. macOS's /etc/ssh/crypto/apple.conf sets
+        # `KexAlgorithms ^ecdh-sha2-nistp256`, which puts classical P-256
+        # ahead of OpenSSH's default mlkem768x25519 for every host (nixpkgs
+        # ssh reads that file too). The user config is read first, so this
+        # wins. A server without a hybrid will refuse to connect: give it
+        # its own block rather than loosening this one. See INV-0006.
+        KexAlgorithms = "mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com";
       };
 
       # ── Proxmox Servers ────────────────────────────────────────────────────
