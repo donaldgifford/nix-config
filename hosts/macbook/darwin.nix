@@ -234,6 +234,9 @@
         # Named terminal colour, drawn from the theme: yellow is warm burnout's amber.
         "Workspace.activePaneBorderColor" = "yellow";
         "Workspace.inactivePaneFadeMode" = "both";
+        # which-key style list of the next keys after a prefix such as ctrl+b
+        # (config/rex/init.lua, "Leader keys").
+        "Workspace.showsKeySequenceHints" = true;
         "Workspace.usesStandardInactiveWindowPaneStyles" = true;
         "Workspace.tabIconColorMode" = "activePanes";
         "Workspace.tabIconCount" = 3;
