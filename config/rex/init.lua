@@ -48,3 +48,25 @@ rex.action({
   end,
 })
 rex.bind("ctrl+cmd+g", "lazygit_popup") -- no Rex default uses this chord
+
+-- ── mddog popup ──────────────────────────────────────────────────────────
+-- Markdown reader in a floating layer. With no file argument `mdd` lists the
+-- Markdown files of the focused pane's repo or directory: type to filter,
+-- enter to open, ctrl+p for the list again, q to close.
+rex.action({
+  name = "mddog_popup",
+  title = "mddog Popup",
+  category = "Tools",
+  run = function(ctx)
+    local _, err = rex.session.new_layer({
+      bounds = { 0.05, 0.05, 0.9, 0.9 },
+      focus = true,
+      layout = rex.layout.block({
+        flavor = TERMINAL .. ".shell",
+        options = { command = { "mdd" }, cwd = focused_dir(ctx) },
+      }),
+    })
+    if err ~= nil then error(err, 0) end
+  end,
+})
+rex.bind("ctrl+cmd+m", "mddog_popup") -- no Rex default uses this chord
