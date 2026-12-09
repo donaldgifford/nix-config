@@ -37,15 +37,52 @@ human_time() {
   printf '%s' "$out" | tr '[:upper:]' '[:lower:]'
 }
 
-# Shorten path: replace $HOME with ~
+# Shorten the path the way starship does (config/starship [directory],
+# fish_style_pwd_dir_length = 1): $HOME -> ~, then every parent directory cut
+# to its first character (".claude" keeps its dot: ".c"), the last one whole.
+#   ~/code/nix-config/.claude/worktrees/foo -> ~/c/n/.c/w/foo
+fish_path() {
+  local p="$1" head last part out=""
+  local -a parts
+  case "$p" in "/" | */*) ;; *)
+    printf '%s' "$p"
+    return
+    ;;
+  esac
+  [ "$p" = "/" ] && {
+    printf '/'
+    return
+  }
+  last="${p##*/}"
+  head="${p%/*}"
+  [ -z "$head" ] && {
+    printf '/%s' "$last"
+    return
+  } # top-level dir, e.g. /tmp
+  IFS=/ read -r -a parts <<<"$head"
+  for part in "${parts[@]}"; do
+    case "$part" in
+    "") out+="/" ;; # leading "/" of an absolute path
+    .*) out+="${part:0:2}/" ;;
+    *) out+="${part:0:1}/" ;;
+    esac
+  done
+  printf '%s%s' "$out" "$last"
+}
 home="$HOME"
-short_dir="${cwd/#$home/\~}"
+short_dir="$(fish_path "${cwd/#$home/\~}")"
 
 # Git branch (skip optional lock to avoid blocking)
 git_branch=""
+in_worktree=""
 if git -C "$cwd" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   git_branch=$(git -C "$cwd" -c core.useBuiltinFSMonitor=false symbolic-ref --short HEAD 2>/dev/null ||
     git -C "$cwd" rev-parse --short HEAD 2>/dev/null)
+  # A linked worktree's git dir is <repo>/.git/worktrees/<name> (as starship's
+  # custom.worktree checks).
+  case "$(git -C "$cwd" rev-parse --git-dir 2>/dev/null)" in
+  */.git/worktrees/*) in_worktree=1 ;;
+  esac
 fi
 
 # Colors (ANSI)
@@ -53,6 +90,7 @@ CYAN='\033[0;36m'
 RED='\033[0;31m'
 YELLOW='\033[0;33m'
 GREEN='\033[0;32m'
+MAGENTA='\033[0;35m'
 DIM='\033[2m'
 RESET='\033[0m'
 
@@ -71,6 +109,11 @@ line+="$(printf "${CYAN}%s${RESET}" "$short_dir")"
 # Git branch
 if [ -n "$git_branch" ]; then
   line+=" $(printf "${RED}(%s)${RESET}" "$git_branch")"
+fi
+
+# Worktree marker: md-file_tree (U+F0645) as UTF-8 bytes, purple like starship.
+if [ -n "$in_worktree" ]; then
+  line+=" $(printf "${MAGENTA}%s${RESET}" $'\xf3\xb0\x99\x85')"
 fi
 
 # CI on HEAD: Buildkite + GitHub Actions + open PR. Cache-only, ~20 ms; a

@@ -4,6 +4,7 @@
 format = """
 $directory\
 $git_branch\
+${custom.worktree}\
 $git_status\
 ${custom.ci_bk_yellow}${custom.ci_bk_green}${custom.ci_bk_red}${custom.ci_gh_yellow}${custom.ci_gh_green}${custom.ci_gh_red}${custom.ci_pr}\
 $nodejs\
@@ -11,6 +12,9 @@ $bun\
 $rust\
 $golang\
 $php\
+$python\
+$terraform\
+$helm\
 $fill\
 $line_break\
 $shell\
@@ -31,13 +35,14 @@ symbol = " "
 [directory]
 style = "cyan"
 format = "[$path]($style)"
-truncation_length = 0
+# Fish-style: every parent cut to one character, the current dir in full:
+#   ~/code/nix-config/.claude/worktrees/foo -> ~/c/n/.c/w/foo
+# Don't add [directory.substitutions]: in starship 1.27 any substitution
+# turns fish-style off, and the path is then cut to the last dir only.
+# The Claude status line mirrors this (config/claude/statusline-command.sh).
+truncation_length = 1
+fish_style_pwd_dir_length = 1
 truncate_to_repo = false
-
-[directory.substitutions]
-"Documents" = "docs"
-"Downloads" = "dl"
-"code" = "c"
 
 [git_branch]
 symbol = ""
@@ -56,26 +61,55 @@ renamed = ''
 stashed = ''
 typechanged = ''
 
+# ── Languages and tools ─────────────────────────────────────────────────────
+# Nerd Font glyphs, escaped (\uXXXX) so the file doesn't depend on the
+# editor's font. All are in BerkeleyMono Nerd Font (Nerd Fonts 3.4.0).
+# The icon takes the module's colour and the version stays dimmed: a dimmed
+# icon is too faint to recognise. Colours are names both palettes define
+# (red green yellow blue magenta purple cyan), roughly the language's logo.
+
 [nodejs]
-symbol = "node"
-format = '[$symbol $version](dimmed)'
+symbol = "\uE718"                                # dev-nodejs_small
+style = "green"
+format = ' [$symbol]($style) [$version](dimmed)'
 
 [bun]
-symbol = "bun"
-format = '[$symbol $version](dimmed)'
+symbol = "\uE76F"                                # dev-bun
+style = "yellow"
+format = ' [$symbol]($style) [$version](dimmed)'
 detect_folders = ["frontend", "ui"]
 
 [rust]
-symbol = "rust"
-format = ' [$symbol $version](dimmed)'
+symbol = "\uE7A8"                                # dev-rust
+style = "red"
+format = ' [$symbol]($style) [$version](dimmed)'
 
 [golang]
-symbol = "go"
-format = ' [$symbol $version](dimmed)'
+symbol = "\U000F07D3"                            # md-language_go (the "GO" mark; dev-go was an unreadable gopher)
+style = "cyan"
+format = ' [$symbol]($style) [$version](dimmed)'
 
 [php]
-symbol = "php"
-format = ' [$symbol $version](dimmed)'
+symbol = "\uE73D"                                # dev-php
+style = "blue"
+format = ' [$symbol]($style) [$version](dimmed)'
+
+[python]
+symbol = "\uE73C"                                                  # dev-python
+style = "yellow"
+format = ' [$symbol]($style) [$version( \($virtualenv\))](dimmed)'
+
+# Workspace, not version: $version runs `terraform version` on every prompt.
+# Also covers OpenTofu dirs (same .tf files); starship has no opentofu module.
+[terraform]
+symbol = "\uE8BD"                                  # dev-terraform
+style = "purple"
+format = ' [$symbol]($style) [$workspace](dimmed)'
+
+[helm]
+symbol = "\uE7FB"                                # dev-helm
+style = "blue"
+format = ' [$symbol]($style) [$version](dimmed)'
 
 [time]
 disabled = false
@@ -97,6 +131,7 @@ Enterprise_Naming_Scheme-voidstars = "void**"
 [kubernetes]
 format = '[$symbol$context( \($namespace\))]( dimmed)'
 disabled = false
+symbol = "\U000F10FE "                                 # md-kubernetes (the per-context k3s:/k3d symbols below still win)
 
 [[kubernetes.contexts]]
 context_pattern = "k3s"
@@ -109,9 +144,13 @@ context_pattern = "k3d_.*_(?P<cluster>[\\w-]+)"
 context_alias = "k3d-$cluster"
 style = "green"
 
+# Icon only, shown in dirs with a mise config. No $health: it runs
+# `mise doctor` (~560 ms) on every prompt, past the 500 ms command_timeout,
+# so it always read "unhealthy". Run `mise doctor` by hand instead.
 [mise]
 disabled = false
-healthy_symbol = "ready"
+symbol = "\U000F0B7C"         # md-chef_hat
+format = '[$symbol]($style) '
 
 [container]
 disabled = true
@@ -124,6 +163,18 @@ format = "[$indicator]($style)"
 style = "green bold"
 
 
+# ── Worktree marker ─────────────────────────────────────────────────────────
+# An icon after the branch when the checkout is a linked git worktree. A
+# linked worktree's git dir is <repo>/.git/worktrees/<name>; the main
+# checkout's is <repo>/.git. One `git rev-parse` per prompt, repos only.
+# The Claude status line does the same (config/claude/statusline-command.sh).
+[custom.worktree]
+when = 'git rev-parse --git-dir 2>/dev/null | grep -qF "/.git/worktrees/"'
+require_repo = true
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\U000F0645"                                                      # md-file_tree
+style = "purple"
+format = " [$symbol]($style)"
 
 # ── CI status (ci-status, docs/design/0002) ─────────────────────────────────
 # One module per segment per colour: a custom module has one fixed style and
@@ -201,11 +252,11 @@ verdigris = "#96b898"
 steel_patina = "#90aec0"
 error = "#f49090"
 red = "#f06b73"
-green = "#b4bc78" # dried sage, as herdr/eza/claude-colors use (ANSI green in ghostty stays #70bf56)
+green = "#b4bc78"        # dried sage, as herdr/eza/claude-colors use (ANSI green in ghostty stays #70bf56)
 yellow = "#fdb04c"
 blue = "#4fbfff"
 magenta = "#d0a1ff"
-purple = "#d0a1ff" # starship styles use `purple`, not `magenta`
+purple = "#d0a1ff"       # starship styles use `purple`, not `magenta`
 cyan = "#93e2c8"
 
 # Tokyonight Night palette — counterpart for the theme switcher; values match
