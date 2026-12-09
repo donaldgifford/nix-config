@@ -8,5 +8,18 @@
     "skill-creator@donaldgifford-claude-skills": true,
     "renovate@donaldgifford-claude-skills": true,
     "docz@donaldgifford-claude-skills": true
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/docz-mdd-split.sh"
+          }
+        ]
+      }
+    ]
   }
 }
