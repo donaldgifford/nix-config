@@ -1,0 +1,7 @@
+# mddog (`mdd`), terminal Markdown reader. Docs: https://mddog.dev/docs/config
+# Read at startup: restart mdd after editing. Pressing T inside mdd picks a
+# theme and rewrites the `theme` line here.
+
+# Follows the theme switcher (`theme`, config/themes/theme-switch.sh): each
+# theme directory has its own mddog.css.
+theme = "~/.config/themes/current/mddog.css"

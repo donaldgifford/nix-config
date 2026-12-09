@@ -156,6 +156,10 @@ docz-review = { version = "2.6.1", asset_pattern = "docz-review_{{ os(macos=\"da
 "github:donaldgifford/makefmt" = "0.0.3"
 # renovate: datasource=github-releases depName=donaldgifford/mdp
 "github:donaldgifford/mdp" = "0.6.2"
+# Terminal Markdown reader (`mdd`): renders in the pane with kitty graphics,
+# no web server. On trial next to mdp.
+# renovate: datasource=github-releases depName=qu8n/mddog
+"github:qu8n/mddog" = "1.13.1"
 # renovate: datasource=github-releases depName=donaldgifford/claudelint
 "github:donaldgifford/claudelint" = "0.4.2"
 
