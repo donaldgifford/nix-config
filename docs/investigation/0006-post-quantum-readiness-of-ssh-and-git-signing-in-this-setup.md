@@ -29,6 +29,8 @@ created: 2026-12-03
   - [The workstation's SSH server allows password login](#the-workstations-ssh-server-allows-password-login)
   - [PGP keys are RSA or older, and none can be post-quantum yet](#pgp-keys-are-rsa-or-older-and-none-can-be-post-quantum-yet)
   - [Private key files are left on the laptop's disk](#private-key-files-are-left-on-the-laptops-disk)
+  - [Outside support for ML-DSA keys, rechecked on 2026-12-05](#outside-support-for-ml-dsa-keys-rechecked-on-2026-12-05)
+  - [The YubiKey can hold RSA 4096 keys, but only as OpenPGP keys](#the-yubikey-can-hold-rsa-4096-keys-but-only-as-openpgp-keys)
 - [Conclusion](#conclusion)
   - [Exposure level](#exposure-level)
 - [Recommendation](#recommendation)
@@ -194,10 +196,17 @@ The keys this repo uses or names:
 
 | 1Password item | Type | Used here for | Where in this repo |
 | --- | --- | --- | --- |
-| `donald` | Ed25519 | Signing every commit and tag; login to the workstation | `home/common/git.nix`, `home/linux/git.nix`, `config/git/config`, `hosts/workstation/configuration.nix` |
+| `donald` | Ed25519 | Signing every commit and tag; login to the workstation | `home/common/git.nix`, `home/linux/git.nix`, `hosts/workstation/configuration.nix` |
 | `Github` | Ed25519 | Logging in to GitHub | `home/common/ssh.nix` (`github.com` block) |
 | `root_home` | Ed25519 | Logging in to the homelab hosts | `home/common/ssh.nix` (every homelab block) |
-| `cgforge-donald` | Ed25519 | Signing commits under `~/code/cgforge/` | `config/git/config` |
+| `cgforge-donald` | Ed25519 | Nothing at present. See the note below. | None |
+
+`config/git/config` named `donald` and `cgforge-donald`, but nothing linked
+that file into place, so git never read it. It was removed on 2026-12-06.
+The override it held, a separate email and signing key for repos under
+`~/code/cgforge/`, is not in the git config Home Manager generates, and
+that directory does not exist on the laptop. So the CGForge key signs
+nothing here today.
 
 Two more Ed25519 keys in the agent log in to GitHub from other devices. This
 repo does not name them.
@@ -209,7 +218,7 @@ Four things block it. Three are outside this repo.
 | Blocker | Evidence | Who can fix it |
 | --- | --- | --- |
 | The laptop client is 10.5 | `ssh -V` | This repo: install 10.6 (done on this branch) |
-| The homelab servers run OpenSSH 10.0p2 | Server banner on each connection | The homelab; Debian has 10.6 only in testing |
+| The homelab servers run OpenSSH 10.0p2 | Server banner on each connection | The homelab; Debian 13 has had 10.6p2 in backports since 2026-12-03 |
 | 1Password's agent documents only Ed25519 and RSA keys | 1Password docs. A community feature request says ML-DSA keys do not work. Not tested. | 1Password |
 | GitHub does not document ML-DSA keys | GitHub docs. A community discussion says they are rejected. Not tested. | GitHub |
 
@@ -283,10 +292,69 @@ Keys this laptop holds the private half of:
 
 ### Private key files are left on the laptop's disk
 
-`~/.ssh` holds private key files from before the move to the 1Password agent.
-Several duplicate 1Password items. The SSH config points only at `.pub`
-files, so these copies are not used for login. They are not managed by this
-repo.
+`~/.ssh` held eleven private key files from before the move to the 1Password
+agent. The SSH config points only at `.pub` files, so none is used for login
+through that config. They are not managed by this repo.
+
+Each file's fingerprint was compared with the public key of every 1Password
+SSH Key item on 2026-12-05.
+
+| File | Type | In 1Password | Result |
+| --- | --- | --- | --- |
+| `admin_poop_systems` | Ed25519 | Yes | Deleted |
+| `donald` | Ed25519 | Yes | Deleted |
+| `github` | Ed25519 | Yes | Deleted |
+| `remote-claude-2` | Ed25519 | Yes | Deleted |
+| `root_home` | Ed25519 | Yes | Kept. A config in another repo reads the file by path. |
+| `cgforge_demo` | Ed25519 | No | Kept. The file is the only copy. |
+| `democratic-csi` | Ed25519 | No | Kept. The file is the only copy. |
+| `deploy_key_api` | Ed25519 | No | Kept. The file is the only copy. |
+| `deploy_key_demo` | Ed25519 | No | Kept. The file is the only copy. |
+| `id_rsa` | RSA 4096 | No | Kept. The file is the only copy. |
+| `terraform-proxmox` | Ed25519 | No | Kept. The file is the only copy. |
+
+- **Ten of the eleven had no passphrase.**
+- **Two were readable by other users on the laptop:** `remote-claude-2` and
+  `terraform-proxmox`.
+- **The six with no 1Password item** are not named in any repo under
+  `~/code`. Whether a server or a GitHub deploy key setting still trusts
+  them was not checked.
+- **After the deletions,** logins to GitHub and two homelab hosts through the
+  agent still work.
+
+### Outside support for ML-DSA keys, rechecked on 2026-12-05
+
+| Party | State | Source |
+| --- | --- | --- |
+| GitHub | No change. The docs list Ed25519, RSA and the two security-key types. Two community discussions (214623, 214640) ask for `ssh-mldsa44-ed25519`; no GitHub staff answer was found. | GitHub docs, read. Discussions, from a search summary. |
+| 1Password | No change. The agent docs name Ed25519 and RSA. The feature request has nine replies, none from 1Password staff. 1Password shipped ML-DSA for passkeys in 8.12.44, which does not cover SSH. | Agent docs and the feature request, read. The passkey release, from a search summary. |
+| Debian 13 | **Changed.** OpenSSH 10.6p2 was accepted into `trixie-backports` on 2026-12-03. Stable stays on 10.0p1. | Debian package tracker, read. |
+| Proxmox VE | Staff say cluster SSH already negotiates the hybrid key exchange on Debian 13, that there is no post-quantum host key option yet, and that they will look again when ML-DSA arrives with a later OpenSSH. No word on using the backport. | Proxmox forum thread, read. |
+
+The Debian backport removes the server-side blocker in principle. Installing
+it on the Proxmox hosts is a homelab decision and is not covered here.
+
+### The YubiKey can hold RSA 4096 keys, but only as OpenPGP keys
+
+The YubiKey here is a 5C Nano on firmware 5.2.4 (`ykman info`). Firmware on
+a YubiKey cannot be updated.
+
+| YubiKey function | RSA 4096 on 5.2.4 | Other types inside the interim guidance | Source |
+| --- | --- | --- | --- |
+| OpenPGP | Yes | P-384 | Yubico technical manual: RSA 4096 has no firmware limit; ECC from 5.2.3 |
+| PIV | No. RSA 3072 and 4096 need firmware 5.7. | P-384 | Yubico technical manual, PIV algorithm table |
+| FIDO2 (`ed25519-sk`, `ecdsa-sk`) | No. These key types are Ed25519 or P-256 only. | None | GitHub docs for the key types |
+
+- **The OpenPGP slots are in use.** They hold three RSA 2048 keys created on
+  2021-06-05 (`gpg --card-status`). The GnuPG keyring on this laptop has no
+  public key for them. Loading new keys replaces them.
+- **RSA 4096 on this YubiKey was not tested.** The answer comes from Yubico's
+  documentation only.
+- **The 1Password SSH keys cannot move to the YubiKey as they are.** The
+  YubiKey would need them imported as OpenPGP keys, and then SSH would use
+  GnuPG's agent for them instead of 1Password's.
+- **The RSA 4096 package signing key is the natural fit.** It is already an
+  OpenPGP key.
 
 <!--docz:findings:end-->
 
@@ -352,8 +420,12 @@ These are config changes in this repo. Each can be reverted with one commit.
       homelab host through the 1Password agent work on the new client.
 - [ ] **Turn off password login on the workstation.**
       `hosts/workstation/configuration.nix`. Test key login first.
-- [ ] **Remove the old private key files from `~/.ssh`,** by hand. Check
-      first that each is in 1Password or retired.
+- [ ] **Remove the old private key files from `~/.ssh`.** Four of eleven
+      deleted on 2026-12-05, each the same key as a 1Password item. Left:
+  - [ ] `root_home`: point the config that reads it at the agent, then
+        delete.
+  - [ ] The six with no 1Password item: for each, save it to 1Password or
+        confirm it is retired, then delete.
 
 The workstation's client config is a separate fork (`home/linux/ssh.nix`) and
 does not get the key exchange setting. It does not have Apple's default
@@ -368,7 +440,7 @@ item, a registration, and a config edit.
 | --- | --- | --- |
 | GitHub login (`Github`) | Create the RSA key in 1Password, add it on GitHub, update the `.pub` file the config points at, then remove the old key from GitHub | Seconds. Do the two phone and remote keys the same way. |
 | Commit signing (`donald`) | Create the RSA key, add it on GitHub as a signing key, change `signingkey` in `home/common/git.nix` and `home/linux/git.nix`, and the workstation's authorized key | None. **Keep the old signing key registered on GitHub**, or old commits stop showing as verified. |
-| CGForge signing (`cgforge-donald`) | Same, in `config/git/config` | None |
+| CGForge signing (`cgforge-donald`) | Not in use on the laptop. If CGForge work resumes, add the override to `home/common/git.nix` with an RSA key. | None |
 | Homelab login (`root_home`) | Belongs to the homelab investigation. This repo only changes the `.pub` file the config points at. | Coordinate with the homelab work |
 
 This is worth doing for the GitHub login key first, because its public half
@@ -390,7 +462,19 @@ Progress:
       remote host) and identify the two keys nobody has the private half of.
 - [ ] Workstation: `home/linux/git.nix` still signs with the old key, and
       the workstation still authorizes the old key for login.
-- [ ] CGForge signing key.
+- [ ] **Homelab login key.** New 1Password item `Home-RSA` (RSA 4096).
+      Every homelab block in `home/common/ssh.nix` offers it first and
+      `root_home` second, so logins keep working while hosts are updated.
+  - [x] Config offers both keys. Tested against one host: the new key is
+        refused, the old one logs in.
+  - [ ] Add the new public key to `authorized_keys` on every host. On
+        2026-12-08 five of the eight reachable hosts accepted a login with
+        only the new key: both nameservers and the three Proxmox nodes. The
+        NUC, the gateway and one DNS host still need it added by hand. One
+        DNS host did not answer.
+  - [ ] Log in to each host with only the new key.
+  - [ ] Remove `root_home` from the hosts and from the config.
+- [ ] CGForge signing key. Deferred; not in use on the laptop.
 - [x] Register the RSA 4096 package signing key (`2E2CEA0BC2BD8D59`) on the
       GitHub account, so tags or commits signed with it show as verified.
       Done on 2026-12-05; its email address shows as verified.
@@ -402,7 +486,8 @@ Progress:
 | ML-DSA keys in the agent | 1Password supporting `ssh-mldsa44-ed25519` | 1Password release notes and the community feature request |
 | ML-DSA signing of commits | 1Password's `op-ssh-sign`, and GitHub verifying that key type | Same, plus the GitHub changelog |
 | ML-DSA login to GitHub | GitHub accepting the key type | GitHub changelog and community discussion 214640 |
-| ML-DSA login to homelab hosts | The servers moving to OpenSSH 10.6 or newer | The homelab investigation |
+| ML-DSA login to homelab hosts | The servers moving to OpenSSH 10.6 or newer, now possible from `trixie-backports` | The homelab investigation |
+| A hardware-held key on the YubiKey | A decision on which key goes on it. RSA 4096 works only as an OpenPGP key on this firmware, and the slots hold old keys. | See the YubiKey finding |
 | Post-quantum PGP signatures for release signing | GnuPG adding a post-quantum signature algorithm, and GitHub verifying it | GnuPG release notes |
 | OpenSSH 10.6 on the workstation | Its nixpkgs input moving to a release with 10.6 | The workstation's stable input |
 | The same client settings on the workstation | `home/linux/ssh.nix` is a separate fork on an older Home Manager | Port the changes when that fork is updated |
@@ -429,6 +514,12 @@ and is not recommended yet.
 - [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html)
 - [1Password SSH agent docs](https://www.1password.dev/ssh/agent/)
 - [GitHub: generating a new SSH key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)
+- [1Password community: ML-DSA SSH key feature request](https://www.1password.community/developers-69/feature-request-post-quantum-ssh-key-support-ml-dsa-26388)
+- [GitHub community discussion 214640](https://github.com/orgs/community/discussions/214640)
+- [Debian package tracker: openssh](https://tracker.debian.org/pkg/openssh)
+- [Proxmox forum: transition to post-quantum cryptography](https://forum.proxmox.com/threads/joint-statement-on-transition-to-post-quantum-cryptography.187933/)
+- [YubiKey technical manual: OpenPGP](https://docs.yubico.com/hardware/yubikey/yk-tech-manual/yk5-apps-openpgp.html)
+- [YubiKey technical manual: PIV](https://docs.yubico.com/hardware/yubikey/yk-tech-manual/yk5-apps-piv.html)
 - [home/common/ssh.nix](../../home/common/ssh.nix)
 - [home/common/git.nix](../../home/common/git.nix)
 - [hosts/workstation/configuration.nix](../../hosts/workstation/configuration.nix)
