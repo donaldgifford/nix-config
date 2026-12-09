@@ -83,3 +83,13 @@ rex.action({
   end,
 })
 rex.bind("ctrl+cmd+m", "mddog_split") -- no Rex default uses this chord
+
+-- ── Leader keys ──────────────────────────────────────────────────────────
+-- tmux-style prefix with Neovim-style chains. ctrl+b now only starts a
+-- sequence: programs in the terminal no longer receive it. Escape cancels.
+-- Hints for the next key show when "Show Key Sequence Hints" is on
+-- (pinned in hosts/macbook/darwin.nix). The ctrl+cmd chords above stay.
+-- Docs: https://www.superlogical.com/rex/docs/customize/key-sequences
+rex.bind("ctrl+b>g>g", "lazygit_popup")
+rex.bind("ctrl+b>m>p", "mddog_split")
+rex.bind("ctrl+b>shift+/", "client.key_hints.show") -- "?" is written shift+/

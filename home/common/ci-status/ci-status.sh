@@ -33,14 +33,37 @@ is_col=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --dir) dir="${2-}"; shift 2 ;;
-    --format) format="${2-}"; shift 2 ;;
-    --segment) segment="${2-}"; shift 2 ;;
-    --is) mode="is"; is_seg="${2-}"; is_col="${3-}"; shift 3 ;;
-    --refresh) mode="refresh"; shift ;;
-    --ttl) TTL="${2-30}"; shift 2 ;;
-    --self-test) mode="selftest"; shift ;;
-    *) exit 0 ;; # the prompt must never see an error
+  --dir)
+    dir="${2-}"
+    shift 2
+    ;;
+  --format)
+    format="${2-}"
+    shift 2
+    ;;
+  --segment)
+    segment="${2-}"
+    shift 2
+    ;;
+  --is)
+    mode="is"
+    is_seg="${2-}"
+    is_col="${3-}"
+    shift 3
+    ;;
+  --refresh)
+    mode="refresh"
+    shift
+    ;;
+  --ttl)
+    TTL="${2-30}"
+    shift 2
+    ;;
+  --self-test)
+    mode="selftest"
+    shift
+    ;;
+  *) exit 0 ;; # the prompt must never see an error
   esac
 done
 
@@ -104,10 +127,10 @@ resolve() {
   local url path
   url=$(git_q remote get-url origin) || return 1
   case "$url" in
-    git@github.com:*) path="${url#git@github.com:}" ;;
-    ssh://git@github.com/*) path="${url#ssh://git@github.com/}" ;;
-    https://github.com/*) path="${url#https://github.com/}" ;;
-    *) return 1 ;;
+  git@github.com:*) path="${url#git@github.com:}" ;;
+  ssh://git@github.com/*) path="${url#ssh://git@github.com/}" ;;
+  https://github.com/*) path="${url#https://github.com/}" ;;
+  *) return 1 ;;
   esac
   path="${path%/}"
   path="${path%.git}"
@@ -161,8 +184,13 @@ bk_state=""
 gh_state=""
 pr_number=""
 
+# "Nothing to show" exit code: 0 for rendering (print nothing, no error), but
+# 1 for --is, where 0 means "true" and starship would draw an empty segment.
+miss_rc=0
+if [ "$mode" = "is" ]; then miss_rc=1; fi
+
 load() {
-  resolve || exit 0
+  resolve || exit "$miss_rc"
   local now fetched=0
   now=$(now_s)
   if [ -f "$key" ]; then
@@ -182,14 +210,21 @@ load() {
     nohup "$0" --refresh --dir "$dir" >/dev/null 2>&1 &
     disown 2>/dev/null || true
   fi
-  [ "$found" = "true" ] || exit 0
+  [ "$found" = "true" ] || exit "$miss_rc"
 }
+
+# Nerd Font glyphs, written as UTF-8 byte escapes: bash's \u escapes depend
+# on the locale, and these must not depend on what the editor can display.
+# There is no Buildkite logo glyph; the kite stands in for it.
+GLYPH_BK=$'\xf3\xb1\xa6\x85' # md-kite U+F1985
+GLYPH_GH=$'\xef\x90\x88'     # oct-mark_github U+F408
+GLYPH_PR=$'\xef\x90\x87'     # oct-git_pull_request U+F407
 
 glyph() {
   case "$1" in
-    bk) printf 'bk ●' ;;
-    gh) printf 'gh ✓' ;;
-    pr) if [ -n "$pr_number" ]; then printf '#%s' "$pr_number"; fi ;;
+  bk) printf '%s' "$GLYPH_BK" ;;
+  gh) printf '%s' "$GLYPH_GH" ;;
+  pr) if [ -n "$pr_number" ]; then printf '%s %s' "$GLYPH_PR" "$pr_number"; fi ;;
   esac
   return 0
 }
@@ -205,23 +240,23 @@ render_ansi() {
   for seg in bk gh; do
     if [ "$seg" = bk ]; then state="$bk_state"; else state="$gh_state"; fi
     case "$state" in
-      yellow) col="$yellow" ;;
-      green) col="$green" ;;
-      red) col="$red" ;;
-      *) continue ;;
+    yellow) col="$yellow" ;;
+    green) col="$green" ;;
+    red) col="$red" ;;
+    *) continue ;;
     esac
     out+="${out:+ }${col}$(glyph "$seg")${reset}"
   done
-  if [ -n "$pr_number" ]; then out+="${out:+ }${dim}#${pr_number}${reset}"; fi
+  if [ -n "$pr_number" ]; then out+="${out:+ }${dim}$(glyph pr)${reset}"; fi
   if [ -n "$out" ]; then printf '%s\n' "$out"; fi
   return 0
 }
 
 render_starship() {
   case "$segment" in
-    bk) if [ -n "$bk_state" ]; then glyph bk; fi ;;
-    gh) if [ -n "$gh_state" ]; then glyph gh; fi ;;
-    pr) glyph pr ;;
+  bk) if [ -n "$bk_state" ]; then glyph bk; fi ;;
+  gh) if [ -n "$gh_state" ]; then glyph gh; fi ;;
+  pr) glyph pr ;;
   esac
   return 0
 }
@@ -268,21 +303,21 @@ EOF
 
 # ── dispatch ─────────────────────────────────────────────────────────────────
 case "$mode" in
-  refresh) refresh ;;
-  selftest) selftest ;;
-  is)
-    load
-    case "$is_seg" in
-      bk) [ "$bk_state" = "$is_col" ] ;;
-      gh) [ "$gh_state" = "$is_col" ] ;;
-      *) false ;;
-    esac
-    ;;
-  render)
-    load
-    case "$format" in
-      ansi) render_ansi ;;
-      starship) render_starship ;;
-    esac
-    ;;
+refresh) refresh ;;
+selftest) selftest ;;
+is)
+  load
+  case "$is_seg" in
+  bk) [ "$bk_state" = "$is_col" ] ;;
+  gh) [ "$gh_state" = "$is_col" ] ;;
+  *) false ;;
+  esac
+  ;;
+render)
+  load
+  case "$format" in
+  ansi) render_ansi ;;
+  starship) render_starship ;;
+  esac
+  ;;
 esac
