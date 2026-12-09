@@ -53,6 +53,8 @@ rex.bind("ctrl+cmd+g", "lazygit_popup") -- no Rex default uses this chord
 -- Markdown reader in a floating layer. With no file argument `mdd` lists the
 -- Markdown files of the focused pane's repo or directory: type to filter,
 -- enter to open, ctrl+p for the list again, q to close.
+local MDD = os.getenv("HOME") .. "/.local/share/mise/shims/mdd"
+
 rex.action({
   name = "mddog_popup",
   title = "mddog Popup",
@@ -63,7 +65,10 @@ rex.action({
       focus = true,
       layout = rex.layout.block({
         flavor = TERMINAL .. ".shell",
-        options = { command = { "mdd" }, cwd = focused_dir(ctx) },
+        -- Full path to the mise shim: Rex starts the command with the
+        -- server's PATH, which has no mise tools on it ("command not
+        -- found: mdd"). lazygit above is found because it comes from Nix.
+        options = { command = { MDD }, cwd = focused_dir(ctx) },
       }),
     })
     if err ~= nil then error(err, 0) end
