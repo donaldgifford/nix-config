@@ -14,9 +14,9 @@ if rex.set then
   rex.set("resume.trust.claude.dir", "~/code")
 end
 
--- ── Lazygit split ────────────────────────────────────────────────────────
--- Split to the right of the focused pane, in its directory; closes when
--- lazygit exits.
+-- ── Lazygit popup ────────────────────────────────────────────────────────
+-- Floating layer in the focused pane's directory; closes when lazygit exits.
+-- Tried as a split in #159 and moved back to floating.
 local TERMINAL = "com.superlogical.terminal"
 
 local function focused_dir(ctx)
@@ -33,16 +33,14 @@ local function focused_dir(ctx)
 end
 
 rex.action({
-  name = "lazygit_split",
-  title = "Lazygit Split",
-  description = "Open lazygit beside the focused pane, in its directory",
+  name = "lazygit_popup",
+  title = "Lazygit Popup",
+  description = "Open lazygit in a floating layer, in the focused pane's directory",
   category = "Tools",
   keywords = "git lg commit diff", -- command palette search
   run = function(ctx)
-    local _, err = rex.session.new_split({
-      anchor_id = ctx.block_id,
-      direction = "horizontal",
-      side = "after",
+    local _, err = rex.session.new_layer({
+      bounds = { 0.05, 0.05, 0.9, 0.9 },
       focus = true,
       layout = rex.layout.block({
         flavor = TERMINAL .. ".shell",
@@ -52,7 +50,7 @@ rex.action({
     if err ~= nil then error(err, 0) end
   end,
 })
-rex.bind("ctrl+cmd+g", "lazygit_split") -- no Rex default uses this chord
+rex.bind("ctrl+cmd+g", "lazygit_popup") -- no Rex default uses this chord
 
 -- ── mddog split ──────────────────────────────────────────────────────────
 -- Markdown reader in a split to the right of the focused pane, so a doc can
