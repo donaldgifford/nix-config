@@ -4,7 +4,7 @@
 # Usage: theme [name]        (no arg: fzf picker)
 #
 # Per-app mechanics (everything is live-editable via mkOutOfStoreSymlink):
-#   symlink   ~/.config/themes/current -> <name>/  (tmux/fzf/bat/eza/nvim read it)
+#   symlink   ~/.config/themes/current -> <name>/  (tmux/fzf/bat/eza/nvim/mddog read it)
 #   ghostty   rewrites the `theme = ` line in config/ghostty/config
 #   herdr     splices <name>/herdr.toml between THEME:BEGIN/END markers
 #   rex       imports the ghostty theme file via client.theme.import

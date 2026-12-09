@@ -32,6 +32,8 @@ in
     "diffnav/config.yml".source = link "diffnav/config.yml";
     "1Password/ssh/agent.toml".source = link "1Password/ssh/agent.toml";
     "mise/conf.d/global.toml".source = link "mise/conf.d/global.toml";
+    # mddog reads its theme from themes/current/mddog.css (see the switcher)
+    "mddog/config.toml".source = link "mddog/config.toml";
     # Theme switcher: whole dir (per-theme assets + `current` symlink live here)
     "themes".source = link "themes";
     "ghostty/themes".source = link "ghostty/themes";

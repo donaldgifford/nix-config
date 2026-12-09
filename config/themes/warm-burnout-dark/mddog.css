@@ -1,0 +1,32 @@
+:root {
+  color-scheme: dark;
+  --mddog-base: github-dark;
+  --mddog-bg: #1a1510;
+  --mddog-fg: #bfbdb6;
+  --mddog-fg-muted: #b4a89c;
+  --mddog-fg-bright: #ffffff;
+  --mddog-selection-bg: #33393a;
+  --mddog-bar-bg: #14120f;
+  --mddog-border: #302a22;
+  --mddog-skeleton: #222018;
+  --mddog-text: #bfbdb6;
+  --mddog-text-muted: #b4a89c;
+  --mddog-heading: #ffb454;
+  --mddog-link: #dc9e92;
+  --mddog-accent: #ff8f40;
+  --mddog-code-bg: #302a22;
+  --mddog-pre-bg: #222018;
+  --mddog-alt-bg: #222018;
+  --mddog-rule: #302a22;
+  --mddog-text-selection: #33393a;
+  --mddog-pl-comment: #b4a89c;
+  --mddog-pl-keyword: #ff8f40;
+  --mddog-pl-string: #b4bc78;
+  --mddog-pl-constant: #d4a8b8;
+  --mddog-pl-entity: #ffb454;
+  --mddog-pl-inserted: #b4bc78;
+  --mddog-pl-deleted: #f06b73;
+  --mddog-pl-variable: #ec9878;
+  --mddog-pl-tag: #dc9e92;
+  --mddog-font-code: "BerkeleyMono Nerd Font", ui-monospace, Menlo;
+}

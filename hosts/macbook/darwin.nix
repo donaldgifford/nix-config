@@ -231,7 +231,8 @@
         "Workspace.sidebarShowsActivity" = false;
         "Workspace.paneDensity" = "compact";
         "Workspace.showsActivePaneBorder" = true;
-        "Workspace.activePaneBorderColor" = "green";
+        # Named terminal colour, drawn from the theme: yellow is warm burnout's amber.
+        "Workspace.activePaneBorderColor" = "yellow";
         "Workspace.inactivePaneFadeMode" = "both";
         "Workspace.usesStandardInactiveWindowPaneStyles" = true;
         "Workspace.tabIconColorMode" = "activePanes";
