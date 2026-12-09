@@ -32,25 +32,54 @@ local function focused_dir(ctx)
   return pwd:match("^file://[^/]*(/.*)$") or pwd
 end
 
+-- A `run` function that opens `command` in a floating layer over the window,
+-- in the focused pane's directory. The layer closes when the command exits.
+local function popup(command)
+  return function(ctx)
+    local _, err = rex.session.new_layer({
+      bounds = { 0.05, 0.05, 0.9, 0.9 },
+      focus = true,
+      layout = rex.layout.block({
+        flavor = TERMINAL .. ".shell",
+        options = { command = command, cwd = focused_dir(ctx) },
+      }),
+    })
+    if err ~= nil then error(err, 0) end
+  end
+end
+
 rex.action({
   name = "lazygit_popup",
   title = "Lazygit Popup",
   description = "Open lazygit in a floating layer, in the focused pane's directory",
   category = "Tools",
   keywords = "git lg commit diff", -- command palette search
-  run = function(ctx)
-    local _, err = rex.session.new_layer({
-      bounds = { 0.05, 0.05, 0.9, 0.9 },
-      focus = true,
-      layout = rex.layout.block({
-        flavor = TERMINAL .. ".shell",
-        options = { command = { "lazygit" }, cwd = focused_dir(ctx) },
-      }),
-    })
-    if err ~= nil then error(err, 0) end
-  end,
+  run = popup({ "lazygit" }),
 })
 rex.bind("ctrl+cmd+g", "lazygit_popup") -- no Rex default uses this chord
+
+-- ── GitHub popups ────────────────────────────────────────────────────────
+-- gh extensions, both TUIs: gh-dash (PRs and issues) and gh-enhance (Actions
+-- runs of the pane's repo). `gh` is the Nix one, found by name like lazygit.
+-- Not the mise shim: gh has no mise version set, so the shim only works by
+-- falling through to another gh on PATH.
+rex.action({
+  name = "gh_dash_popup",
+  title = "GitHub Dashboard Popup",
+  description = "Open gh dash (pull requests and issues) in a floating layer",
+  category = "Tools",
+  keywords = "gh dash github pr pull request issues",
+  run = popup({ "gh", "dash" }),
+})
+
+rex.action({
+  name = "gh_enhance_popup",
+  title = "GitHub Actions Popup",
+  description = "Open gh enhance (Actions runs of this repo) in a floating layer",
+  category = "Tools",
+  keywords = "gh enhance github actions ci runs checks workflow",
+  run = popup({ "gh", "enhance" }),
+})
 
 -- ── mddog split ──────────────────────────────────────────────────────────
 -- Markdown reader in a split to the right of the focused pane, so a doc can
@@ -91,5 +120,7 @@ rex.bind("ctrl+cmd+m", "mddog_split") -- no Rex default uses this chord
 -- (pinned in hosts/macbook/darwin.nix). The ctrl+cmd chords above stay.
 -- Docs: https://www.superlogical.com/rex/docs/customize/key-sequences
 rex.bind("ctrl+b>g>g", "lazygit_popup")
+rex.bind("ctrl+b>g>d", "gh_dash_popup")
+rex.bind("ctrl+b>g>e", "gh_enhance_popup")
 rex.bind("ctrl+b>m>p", "mddog_split")
 rex.bind("ctrl+b>shift+/", "client.key_hints.show") -- "?" is written shift+/
