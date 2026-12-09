@@ -117,7 +117,7 @@
       "protonvpn"
       "little-snitch@5"
       "vlc" # media player
-      "balenaetcher" # usb flashing
+      "etcher" # usb flashing (balenaEtcher; cask renamed from balenaetcher 2026-12-09)
     ];
 
     # Mac App Store apps — requires being signed into the App Store first
