@@ -441,7 +441,7 @@ item, a registration, and a config edit.
 | GitHub login (`Github`) | Create the RSA key in 1Password, add it on GitHub, update the `.pub` file the config points at, then remove the old key from GitHub | Seconds. Do the two phone and remote keys the same way. |
 | Commit signing (`donald`) | Create the RSA key, add it on GitHub as a signing key, change `signingkey` in `home/common/git.nix` and `home/linux/git.nix`, and the workstation's authorized key | None. **Keep the old signing key registered on GitHub**, or old commits stop showing as verified. |
 | CGForge signing (`cgforge-donald`) | Not in use on the laptop. If CGForge work resumes, add the override to `home/common/git.nix` with an RSA key. | None |
-| Homelab login (`root_home`) | Belongs to the homelab investigation. This repo only changes the `.pub` file the config points at. | Coordinate with the homelab work |
+| Homelab login (`root_home`) | Replaced by `Home-RSA`, rolled out to every reachable host on 2026-12-09. The old key stays alongside it for now. | Coordinate with the homelab work |
 
 This is worth doing for the GitHub login key first, because its public half
 is published.
@@ -467,13 +467,20 @@ Progress:
       `root_home` second, so logins keep working while hosts are updated.
   - [x] Config offers both keys. Tested against one host: the new key is
         refused, the old one logs in.
-  - [ ] Add the new public key to `authorized_keys` on every host. On
-        2026-12-08 five of the eight reachable hosts accepted a login with
-        only the new key: both nameservers and the three Proxmox nodes. The
-        NUC, the gateway and one DNS host still need it added by hand. One
-        DNS host did not answer.
-  - [ ] Log in to each host with only the new key.
-  - [ ] Remove `root_home` from the hosts and from the config.
+  - [x] Add the new public key to `authorized_keys` on every host. Done
+        on all eight reachable hosts by 2026-12-09. The NUC, the gateway and
+        one DNS host were done by hand.
+  - [x] Log in to each host with only the new key. On 2026-12-09 all
+        eight reachable hosts accepted it: both nameservers, the NUC, the
+        three Proxmox nodes, the gateway and one DNS host.
+  - [ ] The second DNS host has not answered since 2026-12-03 and is
+        untested with either key.
+  - [ ] Check the gateway again after a firmware update, which can rewrite
+        its `authorized_keys`.
+  - [ ] Add the new key to the Proxmox install answer files in the
+        homelab repo, so a reinstall does not bring back only the old key.
+  - [ ] Remove `root_home` from the hosts and from the config. Kept on
+        purpose for now; both keys work.
 - [ ] CGForge signing key. Deferred; not in use on the laptop.
 - [x] Register the RSA 4096 package signing key (`2E2CEA0BC2BD8D59`) on the
       GitHub account, so tags or commits signed with it show as verified.
