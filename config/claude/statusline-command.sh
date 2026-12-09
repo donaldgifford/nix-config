@@ -37,8 +37,8 @@ human_time() {
   printf '%s' "$out" | tr '[:upper:]' '[:lower:]'
 }
 
-# Shorten the path the way starship does (config/starship [directory],
-# fish_style_pwd_dir_length = 1): $HOME -> ~, then every parent directory cut
+# Fallback path shortener, used only when config/starship/short-path.sh is
+# not installed: $HOME -> ~, then every parent directory cut
 # to its first character (".claude" keeps its dot: ".c"), the last one whole.
 #   ~/code/nix-config/.claude/worktrees/foo -> ~/c/n/.c/w/foo
 fish_path() {
@@ -70,7 +70,14 @@ fish_path() {
   printf '%s%s' "$out" "$last"
 }
 home="$HOME"
-short_dir="$(fish_path "${cwd/#$home/\~}")"
+# Preferred: the script starship uses, which also keeps the repo's directory
+# and a worktree's directory whole. fish_path is the fallback without it.
+short_path="$home/.config/starship/short-path.sh"
+if [ -x "$short_path" ]; then
+  short_dir="$("$short_path" "$cwd")"
+else
+  short_dir="$(fish_path "${cwd/#$home/\~}")"
+fi
 
 # Git branch (skip optional lock to avoid blocking)
 git_branch=""

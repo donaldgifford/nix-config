@@ -2,7 +2,7 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
 format = """
-$directory\
+${custom.dir}\
 $git_branch\
 ${custom.worktree}\
 $git_status\
@@ -32,17 +32,19 @@ palette = 'warm_burnout_dark'
 [fill]
 symbol = " "
 
-[directory]
+# ── Path ────────────────────────────────────────────────────────────────────
+# short-path.sh instead of starship's directory module: parents are cut to
+# one character, but the repo's directory and a worktree's directory stay
+# whole, which the built-in fish-style cannot do:
+#   ~/code/nix-config/.claude/worktrees/foo -> ~/c/nix-config/.c/w/foo
+# The Claude status line calls the same script. If the script is missing
+# (before the first switch links it) the full path is shown.
+[custom.dir]
+command = '''s="$HOME/.config/starship/short-path.sh"; if [ -x "$s" ]; then "$s"; else printf "%s" "${PWD/#$HOME/\~}"; fi'''
+when = true
+shell = ["bash", "--noprofile", "--norc"]
 style = "cyan"
-format = "[$path]($style)"
-# Fish-style: every parent cut to one character, the current dir in full:
-#   ~/code/nix-config/.claude/worktrees/foo -> ~/c/n/.c/w/foo
-# Don't add [directory.substitutions]: in starship 1.27 any substitution
-# turns fish-style off, and the path is then cut to the last dir only.
-# The Claude status line mirrors this (config/claude/statusline-command.sh).
-truncation_length = 1
-fish_style_pwd_dir_length = 1
-truncate_to_repo = false
+format = "[$output]($style)"
 
 [git_branch]
 symbol = ""

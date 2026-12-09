@@ -25,6 +25,8 @@ in
     "yazi/yazi.toml".source = link "yazi/yazi.toml";
     "yazi/package.toml".source = link "yazi/package.toml";
     "starship.toml".source = link "starship/starship.toml";
+    # Path shortener shared by the prompt and the Claude status line
+    "starship/short-path.sh".source = link "starship/short-path.sh";
     "lazygit/config.yml".source = link "lazygit/config.yml";
     # "gh-dash/config.yml".source = link "gh-dash/config.yml";
     # "gh/config.yml".source = link "gh/config.yml";
