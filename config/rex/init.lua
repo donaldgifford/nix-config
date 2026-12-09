@@ -14,8 +14,9 @@ if rex.set then
   rex.set("resume.trust.claude.dir", "~/code")
 end
 
--- ── Lazygit popup ────────────────────────────────────────────────────────
--- Floating layer in the focused pane's directory; closes when lazygit exits.
+-- ── Lazygit split ────────────────────────────────────────────────────────
+-- Split to the right of the focused pane, in its directory; closes when
+-- lazygit exits.
 local TERMINAL = "com.superlogical.terminal"
 
 local function focused_dir(ctx)
@@ -32,12 +33,16 @@ local function focused_dir(ctx)
 end
 
 rex.action({
-  name = "lazygit_popup",
-  title = "Lazygit Popup",
+  name = "lazygit_split",
+  title = "Lazygit Split",
+  description = "Open lazygit beside the focused pane, in its directory",
   category = "Tools",
+  keywords = "git lg commit diff", -- command palette search
   run = function(ctx)
-    local _, err = rex.session.new_layer({
-      bounds = { 0.05, 0.05, 0.9, 0.9 },
+    local _, err = rex.session.new_split({
+      anchor_id = ctx.block_id,
+      direction = "horizontal",
+      side = "after",
       focus = true,
       layout = rex.layout.block({
         flavor = TERMINAL .. ".shell",
@@ -47,21 +52,26 @@ rex.action({
     if err ~= nil then error(err, 0) end
   end,
 })
-rex.bind("ctrl+cmd+g", "lazygit_popup") -- no Rex default uses this chord
+rex.bind("ctrl+cmd+g", "lazygit_split") -- no Rex default uses this chord
 
--- ── mddog popup ──────────────────────────────────────────────────────────
--- Markdown reader in a floating layer. With no file argument `mdd` lists the
--- Markdown files of the focused pane's repo or directory: type to filter,
--- enter to open, ctrl+p for the list again, q to close.
+-- ── mddog split ──────────────────────────────────────────────────────────
+-- Markdown reader in a split to the right of the focused pane, so a doc can
+-- be read next to the work. With no file argument `mdd` lists the Markdown
+-- files of the focused pane's repo or directory: type to filter, enter to
+-- open, ctrl+p for the list again, q to close.
 local MDD = os.getenv("HOME") .. "/.local/share/mise/shims/mdd"
 
 rex.action({
-  name = "mddog_popup",
-  title = "mddog Popup",
+  name = "mddog_split",
+  title = "mddog Split",
+  description = "Pick a Markdown file to read beside the focused pane",
   category = "Tools",
+  keywords = "mdd markdown md docs docz read", -- command palette search
   run = function(ctx)
-    local _, err = rex.session.new_layer({
-      bounds = { 0.05, 0.05, 0.9, 0.9 },
+    local _, err = rex.session.new_split({
+      anchor_id = ctx.block_id,
+      direction = "horizontal",
+      side = "after",
       focus = true,
       layout = rex.layout.block({
         flavor = TERMINAL .. ".shell",
@@ -74,4 +84,4 @@ rex.action({
     if err ~= nil then error(err, 0) end
   end,
 })
-rex.bind("ctrl+cmd+m", "mddog_popup") -- no Rex default uses this chord
+rex.bind("ctrl+cmd+m", "mddog_split") -- no Rex default uses this chord
