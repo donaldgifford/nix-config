@@ -5,9 +5,57 @@
   ...
 }:
 
+let
+  # TEMPORARY: mise's official release binary on Apple Silicon, in place of
+  # the nixpkgs build. nixpkgs builds mise with native-tls, which on macOS is
+  # Secure Transport and stops at TLS 1.2. sigstore's TUF server now needs
+  # TLS 1.3, so every cosign / attestation check failed (jdx/mise#16409).
+  # Fixed in mise 2026.12.2; nixpkgs was still on 2026.11.6 on 2026-12-09.
+  # Delete this and the `package` line below once nixpkgs has >= 2026.12.2.
+  # Linux is not affected (its native-tls is OpenSSL).
+  # Bump: change version, then take the hash from
+  #   nix store prefetch-file <url>
+  # and compare it with SHASUMS256.txt on the release page.
+  miseRelease = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+    pname = "mise";
+    version = "2026.12.5";
+    src = pkgs.fetchurl {
+      url = "https://github.com/jdx/mise/releases/download/v${finalAttrs.version}/mise-v${finalAttrs.version}-macos-arm64.tar.gz";
+      hash = "sha256-nO9E/p6llBpjdOGJzs/IBcABfd+HH+oTi7Dm9ljjl4o=";
+    };
+    sourceRoot = "mise";
+    # Leave the binary alone: stripping would break its code signature.
+    dontFixup = true;
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out/bin $out/lib/mise $out/share/man/man1
+      # Shell completions come from the nixpkgs package; the release archive
+      # has none. They call `mise usage` at run time, so they follow the binary.
+      cp -r ${pkgs.mise}/share/. $out/share/
+      chmod -R u+w $out/share
+      install -m755 bin/mise $out/bin/mise
+      install -m644 man/man1/mise.1 $out/share/man/man1/mise.1
+      rm -f $out/share/man/man1/mise.1.gz
+      # As nixpkgs does: `mise self-update` must not replace a store path.
+      touch $out/lib/mise/.disable-self-update
+      runHook postInstall
+    '';
+    doInstallCheck = true;
+    installCheckPhase = ''
+      HOME=$TMPDIR $out/bin/mise --version | grep -F ${finalAttrs.version}
+    '';
+    meta = {
+      inherit (pkgs.mise.meta) description homepage license;
+      mainProgram = "mise";
+      platforms = [ "aarch64-darwin" ];
+      sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
+    };
+  });
+in
 {
   programs.mise = {
     enable = true;
+    package = lib.mkIf (pkgs.stdenv.hostPlatform.system == "aarch64-darwin") miseRelease;
     enableZshIntegration = true;
     enableNushellIntegration = true;
 

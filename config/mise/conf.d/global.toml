@@ -189,10 +189,10 @@ syft = "1.42.3"
 # renovate: datasource=github-releases depName=sigstore/cosign
 cosign = "3.1.1"
 # git diff pager — was a nix flake input, but it pulled bun2nix which pinned
-# nixpkgs to a pre-26.11 rev (see git log). ubi backend: assets are named
-# hunkdiff-*, the binary inside is `hunk`.
+# nixpkgs to a pre-26.11 rev (see git log). github backend (mise 2026.12
+# removed ubi): assets are named hunkdiff-*, the binary inside is `hunk`.
 # renovate: datasource=github-releases depName=modem-dev/hunk
-"ubi:modem-dev/hunk" = "0.18.0"
+"github:modem-dev/hunk" = "0.18.0"
 # renovate: datasource=github-releases depName=imagemagick/imagemagick
 imagemagick = "7.1.2-31"
 # renovate: datasource=github-releases depName=can1357/oh-my-pi
