@@ -72,11 +72,14 @@ in
         # rate limits), read from the login keychain. If the item is missing,
         # mise falls back to its other token sources. An exported GITHUB_TOKEN
         # or MISE_GITHUB_TOKEN takes priority over this. See START_HERE.md.
-        github.credential_command = "security find-generic-password -s mise-aqua-registry -w";
-        # Alternative, likely the one for non-Darwin hosts: take the token from
-        # gh's own login instead of a PAT. Use it in place of the line above
-        # (two definitions of the option here would not evaluate).
-        # github.credential_command = ''${lib.getExe config.programs.gh.package} auth token --hostname "''${MISE_CREDENTIAL_HOST:-github.com}"'';
+        # macOS only (`security` is the Keychain CLI); on Linux mise uses its
+        # other token sources until a token lookup is wired (INV-0007).
+        github = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+          credential_command = "security find-generic-password -s mise-aqua-registry -w";
+        };
+        # Likely the Linux answer: take the token from gh's own login instead
+        # of a PAT. As the non-Darwin branch of the option above, for example:
+        # credential_command = ''${lib.getExe config.programs.gh.package} auth token --hostname "''${MISE_CREDENTIAL_HOST:-github.com}"'';
         # Private aqua registry, checked before the registry built into mise
         # (aqua.baked_registry stays on, so public tools resolve as before).
         # It holds first-party tools such as aqua:donaldgifford/boilermate.

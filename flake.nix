@@ -51,6 +51,20 @@
     # same reason. Tag-pinned: Renovate's nix manager proposes new tags.
     sbomnix.url = "github:tiiuae/sbomnix/v1.9.0";
 
+    # Beelink (INV-0007): declarative partitioning, so the disk layout lives
+    # in hosts/beelink/disk-config.nix instead of a bootstrap script.
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # Beelink (INV-0007): AMD CPU / iGPU / SSD defaults. We only use its
+    # modules; `follows` keeps its own nixpkgs out of the lock file.
+    nixos-hardware = {
+      url = "github:NixOS/nixos-hardware";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     lazyvim-nix = {
       url = "github:pfassina/lazyvim-nix/a88c488cfd96e1d4274d34d2e35ddbe99dbe5757";
       inputs.nixpkgs.follows = "nixpkgs-stable";
@@ -82,6 +96,32 @@
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
             home-manager.users.donald = import ./home/linux.nix;
+            home-manager.backupFileExtension = "bak";
+            home-manager.extraSpecialArgs = { inherit inputs; };
+          }
+        ];
+      };
+
+      # ── NixOS (beelink) ─────────────────────────────────────────────────────
+      # Beelink EQR6 mini PC. Unlike the workstation it tracks the same
+      # nixpkgs / home-manager as the Mac and uses the shared home/common
+      # modules (home/nixos.nix). See INV-0007 and hosts/beelink/README.md.
+      nixosConfigurations.beelink = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = { inherit inputs; };
+        modules = [
+          inputs.disko.nixosModules.disko
+          inputs.nixos-hardware.nixosModules.common-cpu-amd
+          inputs.nixos-hardware.nixosModules.common-cpu-amd-pstate
+          inputs.nixos-hardware.nixosModules.common-gpu-amd
+          inputs.nixos-hardware.nixosModules.common-pc-ssd
+          ./hosts/beelink/configuration.nix
+
+          home-manager.nixosModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.users.donald = import ./home/nixos.nix;
             home-manager.backupFileExtension = "bak";
             home-manager.extraSpecialArgs = { inherit inputs; };
           }

@@ -42,6 +42,10 @@ deadnix .          # find unused nix code
 - `darwinConfigurations."donald-mbp"` (aarch64-darwin) — uses `hosts/macbook/darwin.nix` + `home/darwin.nix`
 - `nixosConfigurations.workstation` (x86_64-linux) — uses `hosts/workstation/configuration.nix` + `home/linux.nix`
 
+- `nixosConfigurations.beelink` (x86_64-linux, Beelink EQR6) — uses `hosts/beelink/configuration.nix` + `home/nixos.nix`. Tracks the Mac's nixpkgs, shares `home/common`, disk layout via disko. Install guide: `hosts/beelink/README.md`. See INV-0007.
+
+The workstation's `home/linux.nix` does **not** import `home/common`; it is an older fork. `home/nixos.nix` (Beelink) is the converged Linux entry.
+
 **`home/common/`** — Shared Home Manager modules imported by both `home/darwin.nix` and `home/linux.nix`:
 - `configs.nix` — symlinks from `config/` dir into `~/.config` via `mkOutOfStoreSymlink`
 - `shell.nix`, `git.nix`, `ssh.nix`, `neovim.nix`, `tmux.nix`, `mise.nix`, `packages.nix`, `claude.nix`, `fonts.nix`

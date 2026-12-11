@@ -1,0 +1,314 @@
+# Beelink EQR6: install from USB
+
+How to take the Beelink EQR6 from the Debian install it came with to the
+`beelink` NixOS configuration in this repo, over WiFi. Nothing on the current
+disk is kept. Background and open items are in
+[INV-0007](../../docs/investigation/0007-use-the-beelink-eqr6-to-bring-the-linux-side-level-with-the-mac.md).
+
+Nothing here has been run on the machine yet. Steps marked **(unverified)**
+come from vendor forums or upstream docs; correct this file as you go.
+
+| What | Value |
+| --- | --- |
+| Flake attribute | `nixosConfigurations.beelink` |
+| System config | `hosts/beelink/configuration.nix` |
+| Disk layout | `hosts/beelink/disk-config.nix` (disko) |
+| Home Manager entry | `home/nixos.nix` |
+| User | `donald`, same password and SSH key as the workstation |
+
+## What you need
+
+- A USB stick of 8 GB or more. It will be erased.
+- The WiFi network name and password. The installer has no saved networks, and
+  the installed system does not get the password either, so you type it twice:
+  once in the installer and once at first boot.
+- A monitor and keyboard on the Beelink.
+- The Mac, on the same WiFi network, for the recommended install path. A guest
+  network usually blocks devices from reaching each other; use the main one.
+
+## 1. Before wiping
+
+The Beelink ships with Debian here, and nothing on it is kept, so there is
+little to do first.
+
+- If Debian boots, it is a quick way to check the hardware works before the
+  wipe (`lspci -k`, `ip -br link`). If it does not boot, skip it: the install
+  does not need it.
+- A BIOS update is optional. Beelink's updates are usually built for Windows
+  or a UEFI shell stick **(unverified for this unit)**; leave it unless
+  something misbehaves.
+
+## 2. Make the USB stick
+
+Write the NixOS image to the stick from the Mac. The stick then holds only
+that one image.
+
+1. Download the **minimal ISO, 64-bit Intel/AMD** from
+   <https://nixos.org/download> and check its SHA-256:
+
+   ```bash
+   shasum -a 256 nixos-minimal-*.iso
+   ```
+
+2. Open **Etcher** (installed by the Homebrew cask in
+   `hosts/macbook/darwin.nix`), choose the ISO, choose the stick, and click
+   **Flash**. Etcher verifies the write when it finishes.
+
+Without Etcher, `dd` does the same. **Check the disk number**: `dd` erases
+whatever disk you name.
+
+```bash
+diskutil list                       # find the stick, e.g. /dev/disk4
+diskutil unmountDisk /dev/disk4
+sudo dd if=nixos-minimal-*.iso of=/dev/rdisk4 bs=4m status=progress
+diskutil eject /dev/disk4
+```
+
+## 3. Firmware settings
+
+1. Plug the stick into a **rear** USB port. One EQR owner's stick was not
+   detected in other ports **(unverified)**.
+2. Power on and press **Del** repeatedly to open BIOS setup.
+3. On the **Security** tab, turn **Secure Boot** off. NixOS as configured here
+   does not boot with it on.
+4. Save with **F4**.
+5. Power on again and press **F7** for the one-time boot menu. Pick the USB
+   stick.
+
+## 4. Boot the installer
+
+1. In the stick's boot menu, pick the **Linux LTS** entry. The installed
+   system runs nixpkgs' default kernel, which is the LTS series, so this
+   tests the kernel you will actually run. Pick the newer-kernel entry only
+   if something is missing on LTS, such as the WiFi card; in that case also
+   set `boot.kernelPackages = pkgs.linuxPackages_latest;` in
+   `hosts/beelink/configuration.nix`, or the installed system has the same
+   gap.
+2. Wait for the `nixos@nixos` prompt.
+3. Join the WiFi. On this unit the card shows up as `wlp4s0`, but the
+   installer's `wpa_supplicant` service does not manage it, so `wpa_cli`
+   cannot connect, and the installer has no DHCP client. Connect by hand and
+   give the card a fixed address: a free address on the LAN, the router as
+   gateway, and the LAN's DNS server:
+
+   ```bash
+   sudo systemctl stop wpa_supplicant
+   cat > /tmp/wifi.conf <<'EOF'
+   network={
+     ssid="<network name>"
+     psk="<password>"
+     key_mgmt=WPA-PSK WPA-PSK-SHA256 SAE
+     ieee80211w=1
+   }
+   EOF
+   sudo wpa_supplicant -B -i wlp4s0 -c /tmp/wifi.conf
+   sudo ip addr add <address>/24 dev wlp4s0
+   sudo ip route add default via <gateway>
+   echo "nameserver <dns server>" | sudo tee /etc/resolv.conf
+   ```
+
+   Ignore `Failed to enable P2P Device interface`; it is harmless. The
+   `key_mgmt` and `ieee80211w` lines let one config join WPA2, WPA3 and
+   mixed networks. The UniFi client list shows the Beelink as connected once
+   this works.
+
+   A WiFi reconnect drops the default route but keeps the address, and the
+   install then fails with `Could not connect to server` on every download.
+   Keep the route in place for the length of the install:
+
+   ```bash
+   sudo sh -c 'while sleep 5; do ip route replace default via <gateway> dev wlp4s0; done' &
+   ```
+
+4. Check the network and set a root password for the Mac to log in with:
+
+   ```bash
+   ping -c 3 nixos.org
+   sudo passwd root
+   ```
+
+5. Check which disk will be wiped. `disk-config.nix` expects `/dev/nvme0n1`.
+
+   ```bash
+   lsblk -d -o NAME,SIZE,MODEL
+   ```
+
+   If the 1 TB drive has another name, change `device` in
+   `hosts/beelink/disk-config.nix` before installing.
+
+6. Record the hardware for INV-0007:
+
+   ```bash
+   lspci -nn | grep -Ei 'network|ethernet|vga'
+   ```
+
+## 5. Install
+
+Both paths erase the whole disk named in `disk-config.nix`.
+
+### Path A: from the Mac (recommended)
+
+[nixos-anywhere](https://github.com/nix-community/nixos-anywhere) connects
+over SSH, partitions the disk with disko, installs, and reboots. The real
+hardware file is written into the repo on the Mac, ready to commit.
+
+1. On the Mac, install your SSH key for root on the installer. The SSH
+   config sets `IdentitiesOnly yes` and has no entry for the installer's
+   address, so name the 1Password key explicitly. `-f` and
+   `PubkeyAuthentication=no` stop `ssh-copy-id` hanging on the agent:
+
+   ```bash
+   ssh-copy-id -f -o PubkeyAuthentication=no root@<beelink-ip>
+   ssh -i ~/.ssh/home-rsa.pub root@<beelink-ip> true && echo ok
+   ```
+
+2. On the Mac, in the checkout that has the Beelink config:
+
+   ```bash
+   nix run github:nix-community/nixos-anywhere -- \
+     --ssh-option "IdentityFile=$HOME/.ssh/home-rsa.pub" \
+     --flake .#beelink \
+     --target-host root@<beelink-ip> \
+     --build-on remote \
+     --phases disko,install,reboot \
+     --generate-hardware-config nixos-generate-config ./hosts/beelink/hardware-configuration.nix
+   ```
+
+   Use `--ssh-option`, not `-i`: nixos-anywhere copies `-i` as a private key
+   file, and `home-rsa.pub` is only the public half (the private key stays in
+   1Password). The `Identity file /tmp/…/nixos-anywhere not accessible`
+   warning is harmless.
+
+   `--build-on remote` is required: the Mac cannot build x86_64 Linux
+   packages, so the Beelink builds its own system.
+
+   `--phases disko,install,reboot` leaves out the default `kexec` phase.
+   Kexec boots a fresh installer image in memory, which would drop the WiFi
+   connection you set up by hand. The USB installer is already NixOS, so it
+   is not needed.
+
+3. Approve the 1Password prompts. The Beelink reboots when the install
+   finishes. Remove the stick, and on the Mac drop the installer's host key
+   with `ssh-keygen -R <beelink-ip>`.
+4. On the Mac, review and keep the generated hardware file:
+
+   ```bash
+   git diff hosts/beelink/hardware-configuration.nix
+   ```
+
+   It must not contain `fileSystems` or `swapDevices` entries. Those come from
+   `disk-config.nix`, and a second definition conflicts.
+
+### Path B: on the Beelink only
+
+Use this if the Mac is not available. It clones from GitHub, so the Beelink
+branch must be pushed first.
+
+```bash
+sudo -i
+nix-shell -p git
+git clone https://github.com/donaldgifford/nix-config /tmp/nix-config
+cd /tmp/nix-config
+# Until the Beelink branch is merged: git switch feat/beelink-nixos-host
+
+# Partition, format and mount under /mnt. ERASES THE DISK.
+nix --experimental-features 'nix-command flakes' run github:nix-community/disko/latest -- \
+  --mode destroy,format,mount --flake .#beelink
+
+# Replace the provisional hardware file with the real one
+nixos-generate-config --no-filesystems --show-hardware-config \
+  > hosts/beelink/hardware-configuration.nix
+git add hosts/beelink/hardware-configuration.nix
+
+nixos-install --flake .#beelink --no-root-passwd
+
+# Keep the checkout, including the new hardware file, for first boot
+mkdir -p /mnt/home/donald/code
+cp -a /tmp/nix-config /mnt/home/donald/code/nix-config
+nixos-enter --root /mnt -c 'chown -R donald:users /home/donald/code'
+
+reboot
+```
+
+After first boot, commit the hardware file from the Beelink.
+
+## 6. First boot
+
+1. Log in as `donald` at the greeter. The password is the workstation's. Sway
+   starts.
+2. `Super+Return` opens a terminal (foot). `Super+d` opens the launcher.
+3. Join the WiFi again. The installer's connection is not carried over;
+   NetworkManager remembers it from here on:
+
+   ```bash
+   nmcli device wifi list
+   nmcli device wifi connect "<network name>" --ask
+   ```
+
+4. Open 1Password, sign in, and under **Settings → Developer** turn on **Use
+   the SSH agent** and **Integrate with 1Password CLI**.
+5. If the repo is not already at `~/code/nix-config` (Path A), clone it there.
+   The path matters: every `~/.config` link points into it.
+
+   ```bash
+   mkdir -p ~/code
+   git clone git@github.com:donaldgifford/nix-config ~/code/nix-config
+   ```
+
+   To clone before 1Password is set up, bypass the SSH rewrite in the git
+   config:
+
+   ```bash
+   GIT_CONFIG_GLOBAL=/dev/null git clone https://github.com/donaldgifford/nix-config ~/code/nix-config
+   ```
+
+6. Pick a theme once. The `current` theme link is not in git, so several tools
+   have no colours until this runs:
+
+   ```bash
+   theme tokyonight-dark
+   ```
+
+7. Optional: copy the Berkeley Mono font files from the Mac into
+   `home/common/fonts/`. They are not in git. Ghostty falls back to another
+   font without them.
+8. Rebuild from the checkout to confirm the loop works:
+
+   ```bash
+   nrs
+   ```
+
+9. One-time logins: `atuin login`, `gh auth login`, then `mise install`.
+
+## 7. Check the hardware
+
+Run these and record the results in INV-0007.
+
+| Check | Command | Expect |
+| --- | --- | --- |
+| Drivers bound | `lspci -k` | `amdgpu`, `r8169`, `iwlwifi` in use |
+| Displays | `swaymsg -t get_outputs` | Both HDMI outputs listed |
+| CPU scaling | `cat /sys/devices/system/cpu/amd_pstate/status` | `active` |
+| WiFi | `nmcli device` | A `wifi` device is listed |
+| Bluetooth | `bluetoothctl show` | A controller is listed |
+| Audio | `wpctl status` | HDMI and headphone sinks |
+| Video decode | `nix run nixpkgs#libva-utils -- vainfo` | A list of VA-API profiles |
+| Both NICs | `ip -br link` | Two `enp…` interfaces |
+| Suspend | `systemctl suspend`, then wake | Session returns |
+| Firmware | `fwupdmgr get-devices` | Devices listed |
+
+Sway's display block in `home/linux/sway.nix` names the workstation's `DP-2`
+output. It does nothing on the Beelink; add a block for the HDMI output names
+that `swaymsg -t get_outputs` reports.
+
+## Day to day
+
+```bash
+nrs          # rebuild and switch (sudo)
+nrt          # try a build without making it the boot default
+nrd          # build and show what would change
+just build   # same as nrd, via the justfile
+```
+
+To roll back, pick an older generation in the boot menu, or run
+`sudo nixos-rebuild switch --rollback`.
