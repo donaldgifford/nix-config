@@ -168,6 +168,14 @@ in
         IdentityFile = "~/.ssh/home-rsa.pub";
       };
 
+      # Its LAN address, for when the Mac's Tailscale is off; tools that take
+      # only an ssh:// URL (`rex server install`) get the right key this way.
+      # A DHCP lease: reserve it in UniFi or update this if it changes.
+      "10.10.10.66" = {
+        User = "donald";
+        IdentityFile = "~/.ssh/home-rsa.pub";
+      };
+
       # ── GitHub ──────────────────────────────────────────────────────────────
       # macOS: the 1Password key. Linux: a key file generated on the machine
       # (no 1Password app there); see localGithubKey in git.nix.
