@@ -34,3 +34,7 @@ vault = "Private"
 [[ssh-keys]]
 vault = "homelab"
 item = "root_home"
+
+[[ssh-keys]]
+vault = "homelab"
+item = "exe-dev-agent"
