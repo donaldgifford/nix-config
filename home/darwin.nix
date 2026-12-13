@@ -21,6 +21,7 @@
     ./common/temporal-oidc.nix
     ./common/ci-status.nix
     ./common/rex.nix
+    ./common/exe-dev.nix
   ];
 
   home.username = "donaldgifford";

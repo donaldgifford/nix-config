@@ -262,6 +262,9 @@
         "Workspace.terminalUseThemePalette" = false;
 
         # Server / integrations
+        # Settings > Remote Hosts > SSH agent: ssh:// hosts (the exe.dev VMs)
+        # take their keys from the 1Password agent, not the macOS one.
+        "Workspace.sshAgentChoice" = "1password";
         "rex.client.remoteControl" = true; # theme-switch.sh needs `rex do`
         "rex.server.tailnet-enabled" = true;
         "rex.server.automatic-restart-enabled" = true;

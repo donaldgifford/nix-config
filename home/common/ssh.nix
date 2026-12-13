@@ -191,6 +191,11 @@ in
       "exe.dev *.exe.xyz" = {
         IdentityFile = "~/.ssh/exe-dev.pub";
         IdentitiesOnly = "yes";
+        # Every VM (NAME.exe.xyz) is reached through exe.dev's own SSH front
+        # end and presents exe.dev's host keys, so check a new VM against the
+        # exe.dev entries already in known_hosts instead of trusting each
+        # new name on first use. Fingerprints: https://exe.dev/docs/faq/host-key
+        HostKeyAlias = "exe.dev";
       };
 
       # Same service, logged in with the "agent" key.
