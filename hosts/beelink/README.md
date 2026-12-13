@@ -282,10 +282,14 @@ After first boot, commit the hardware file from the Beelink.
    Add `-b feat/beelink-nixos-host` until the Beelink branch is merged.
 
 6. Pick a theme once, then rebuild from the checkout. The `current` theme
-   link is not in git, so several tools have no colours until `theme` runs:
+   link is not in git, so several tools have no colours until `theme` runs.
+   Use the theme the repo has committed (the one the Mac runs, read it from
+   `head -1 config/ghostty/config`): `theme` also rewrites theme lines in
+   tracked files under `config/`, and another theme leaves the clone dirty,
+   which blocks `git pull`.
 
    ```bash
-   theme tokyonight-dark
+   theme warm-burnout-dark
    cd ~/code/nix-config && nrs
    ```
 
