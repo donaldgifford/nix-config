@@ -291,8 +291,10 @@ branch the Beelink reuses the workstation's `donald` hash, which adds no new
 exposure. It differs from the workstation in three ways: root has no password
 at all, SSH accepts keys only, and root cannot log in over SSH.
 
-The SSH login key is still the Ed25519 `donald` key that INV-0006 lists as
-weak. No RSA login key for hosts exists yet.
+SSH accepts only the Home-RSA key (RSA 4096, INV-0006) since 2026-12-13.
+Moving the hashes into sops-nix or agenix, and changing the passwords, is
+tracked in [#168](https://github.com/donaldgifford/nix-config/issues/168).
+Sudo keeps needing a password: agents run as `donald` on the Beelink.
 
 ### The install: what the machine showed (2026-12-11)
 
