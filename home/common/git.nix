@@ -6,11 +6,19 @@
 }:
 
 let
-  op-ssh-sign =
-    if pkgs.stdenv.hostPlatform.isDarwin then
+  inherit (pkgs.stdenv.hostPlatform) isDarwin;
+
+  # Linux hosts on home/common (the Beelink) have no 1Password app to sign
+  # with: they sign and push with a key generated on the machine itself,
+  # registered on GitHub for both authentication and signing. Same path as
+  # the github.com IdentityFile in ssh.nix. Setup: hosts/beelink/README.md.
+  localGithubKey = "${config.home.homeDirectory}/.ssh/github";
+
+  signingProgram =
+    if isDarwin then
       "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
     else
-      "${pkgs._1password-gui}/bin/op-ssh-sign";
+      "${pkgs.openssh}/bin/ssh-keygen";
 in
 
 {
@@ -25,7 +33,11 @@ in
         # 1Password and GitHub accept ML-DSA keys (INV-0006). The previous
         # Ed25519 key ("donald") stays registered on GitHub so older commits
         # still verify.
-        signingkey = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQD9C/pHzEKRQBA1FFQ43JAIC/FobjAueNDq5CxPkxFUcltnOwy20t+VNclZfFOmigLf4I9m52EMZFxhGV4pxh1zdMry67ed61leEoP5MyxDHHWmA7mQnxm9pr1XstY+Y99X4QCVbrW8tQVsrNUjazK8ae+egU9Y+E0m0uzDZmvw2OcZuuDC6BA8mL2EtUx0GhovHoSgvO0w/jneqjgdMFa3RQe/A9uVPsv+2hEIBUzAiW2wtyQFepymQ6NdYf6K/YEHB3hyE+aIGuzv61q3oAO98JdBjfFWGtLSVZH1IOEHztfGUZ1/qdJ4m96Ywzs8Ql26X7OSUVFG9P1zQEkTZdTV6I5X4mDT4dVVy7GLQehTJt65tbjfptyDIY8zqQZqJiosbTSc2BtmaVpA80zf1CBlSzOfL2X5vdGwJWvYXXwluU81rsZfRcyF+vqKNyxJgKtCnZw9l/EVzUQC3XHjz05jckJd3WqQLO0CCcnT996DEEqYbiVnf6LuPx70JJv3b+6RmKbHpiqLnPPPP098C69aC1rVOwiwXP+wkhGobim6oQ6W7agYF42yzseb3ceIdwnV0PbBI1ydBb2xOjomIW+zVnkLxo2mHJytVbkkEn1HahEjQMOXJxLo3XYTz2FmsDKqNoXItJFhNfiI/dTfSeLXzTZ8fNGK5bXvb6Uv4oiUfQ== Github-Signing-RSA";
+        signingkey =
+          if isDarwin then
+            "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQD9C/pHzEKRQBA1FFQ43JAIC/FobjAueNDq5CxPkxFUcltnOwy20t+VNclZfFOmigLf4I9m52EMZFxhGV4pxh1zdMry67ed61leEoP5MyxDHHWmA7mQnxm9pr1XstY+Y99X4QCVbrW8tQVsrNUjazK8ae+egU9Y+E0m0uzDZmvw2OcZuuDC6BA8mL2EtUx0GhovHoSgvO0w/jneqjgdMFa3RQe/A9uVPsv+2hEIBUzAiW2wtyQFepymQ6NdYf6K/YEHB3hyE+aIGuzv61q3oAO98JdBjfFWGtLSVZH1IOEHztfGUZ1/qdJ4m96Ywzs8Ql26X7OSUVFG9P1zQEkTZdTV6I5X4mDT4dVVy7GLQehTJt65tbjfptyDIY8zqQZqJiosbTSc2BtmaVpA80zf1CBlSzOfL2X5vdGwJWvYXXwluU81rsZfRcyF+vqKNyxJgKtCnZw9l/EVzUQC3XHjz05jckJd3WqQLO0CCcnT996DEEqYbiVnf6LuPx70JJv3b+6RmKbHpiqLnPPPP098C69aC1rVOwiwXP+wkhGobim6oQ6W7agYF42yzseb3ceIdwnV0PbBI1ydBb2xOjomIW+zVnkLxo2mHJytVbkkEn1HahEjQMOXJxLo3XYTz2FmsDKqNoXItJFhNfiI/dTfSeLXzTZ8fNGK5bXvb6Uv4oiUfQ== Github-Signing-RSA"
+          else
+            localGithubKey;
       };
 
       alias = {
@@ -106,7 +118,7 @@ in
       };
 
       gpg.format = "ssh";
-      "gpg \"ssh\"".program = op-ssh-sign;
+      "gpg \"ssh\"".program = signingProgram;
       commit.gpgsign = true;
       tag.gpgsign = true;
     };

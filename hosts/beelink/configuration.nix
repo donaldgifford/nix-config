@@ -121,6 +121,11 @@
     };
   };
 
+  # ── Tailscale ───────────────────────────────────────────────────────────────
+  # The way in from the Mac. Log in once on the box with `sudo tailscale up`.
+  services.tailscale.enable = true;
+  networking.firewall.trustedInterfaces = [ "tailscale0" ];
+
   # ── DBus / PolicyKit ────────────────────────────────────────────────────────
   services.dbus.enable = true;
   security.polkit.enable = true;
@@ -188,9 +193,15 @@
     # Same hash and key as hosts/workstation. Committing the hash is an open
     # item in INV-0007.
     hashedPassword = "$6$XEP8iARuOLqjxM7f$JxYe7f2.3S78WHrMWwjwT22sDtO4wkfxXY2gegYAEBaJ1.ID5NsjvVnn6FhIehPSiylqTBpOlzAg8I3dgw./e/";
+    # Home-RSA (RSA 4096, held in 1Password on the Mac), the homelab login
+    # key from INV-0006. Not the older `donald` Ed25519 key the workstation
+    # still accepts.
     openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINOeDUZ8unhW85b8Cu1zmEDp5CNeg0oYpvRpK1eMYQvd donald"
+      "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQC+1rrytuxC/MXh12LYgjCaOA+bD3Xm4tr2QEo9KnQ75AdfnovDafms1Zh+l+rhmS4neuJjt2uaqqXnm/X87nRKlqmiF0q8JEGtgbHEOhACtH7bFGDEmcK0fsdm+s3wtzTShMWpMW1Ilx0YY5Ng0GyVCODFmIO9GiaGshceoDKOlA5LvXjym8xQLoCMDAfRrmQnhVc4qfg2gFWiOktgXKDS7g749BFAZOM0+568l6gc3uEdv/quVa/AX5KHaH45DrY7kMm5z75xv57EVuuDYxtv8j01sjWWlfKxhrWVEuvDIFXU84Gizh4N1LRwfPHbOteWk1fFgOBkF0/6c1DhzkyZswWG6EKvNX0XOrFPVS9LOu6i/rBVI4rS6G2IBJGrY0zuRThzgGQUYvjHMAYSe1wDbkPmAO3PVVBBt2bIDMXH1y9ytzMOk6gRialVsgVUizFnzh/C5mcpgDQ9V8utAPv9rJU2mv5rLEIo5w0dR6hhxZx7czyccxHwvhjy50+KAuO4xuHkSB+BgC7QodsEguLToqKsU5X2BWYbA+IPUTrPVxlhCtTc5wTiPdn0ssnyLx36tn8fAhFjA+x/wMQVg3W+HJIf/EcisoksPg27IToU3Qtt52uCJBuZl6h6/IigFJS0oH1xmaIynAvOdF0Z0tF6wj9rmGYr+0iwJ5XRB5NC9w== Home-RSA"
     ];
+    # Start this user's systemd services at boot without a login, so the Rex
+    # server (`rex server install`) is up before anyone connects.
+    linger = true;
   };
   programs.zsh.enable = true;
 

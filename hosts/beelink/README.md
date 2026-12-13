@@ -245,40 +245,99 @@ After first boot, commit the hardware file from the Beelink.
    nmcli device wifi connect "<network name>" --ask
    ```
 
-4. Open 1Password, sign in, and under **Settings → Developer** turn on **Use
-   the SSH agent** and **Integrate with 1Password CLI**.
-5. If the repo is not already at `~/code/nix-config` (Path A), clone it there.
-   The path matters: every `~/.config` link points into it.
+4. Make the Beelink's GitHub key. It is generated here and never leaves the
+   machine; git signs and pushes with it (`home/common/git.nix` and
+   `ssh.nix` point at `~/.ssh/github` on Linux). RSA 4096 is the interim key
+   type from INV-0006. No passphrase, so agents can push and sign
+   unattended; if the box is ever compromised, delete the key on GitHub.
+
+   ```bash
+   ssh-keygen -t rsa -b 4096 -f ~/.ssh/github -N "" -C beelink
+   cat ~/.ssh/github.pub
+   ```
+
+   On GitHub, under **Settings → SSH and GPG keys → New SSH key**, add the
+   public key **twice**, both titled `beelink`: once as an **Authentication
+   key** and once as a **Signing key**.
+
+   Or from the Mac, once `ssh beelink` works (step 7). `gh` needs the two
+   key scopes the first time:
+
+   ```bash
+   gh auth refresh -h github.com -s admin:public_key,admin:ssh_signing_key
+   ssh beelink cat .ssh/github.pub > /tmp/beelink.pub
+   gh ssh-key add /tmp/beelink.pub --title beelink --type authentication
+   gh ssh-key add /tmp/beelink.pub --title beelink --type signing
+   ```
+
+5. Clone the repo to `~/code/nix-config`. The path matters: every
+   `~/.config` link points into it. Clone over HTTPS with the git config
+   bypassed, since the system as installed may not have the key settings yet:
 
    ```bash
    mkdir -p ~/code
-   git clone git@github.com:donaldgifford/nix-config ~/code/nix-config
-   ```
-
-   To clone before 1Password is set up, bypass the SSH rewrite in the git
-   config:
-
-   ```bash
    GIT_CONFIG_GLOBAL=/dev/null git clone https://github.com/donaldgifford/nix-config ~/code/nix-config
    ```
 
-6. Pick a theme once. The `current` theme link is not in git, so several tools
-   have no colours until this runs:
+   Add `-b feat/beelink-nixos-host` until the Beelink branch is merged.
+
+6. Pick a theme once, then rebuild from the checkout. The `current` theme
+   link is not in git, so several tools have no colours until `theme` runs:
 
    ```bash
    theme tokyonight-dark
+   cd ~/code/nix-config && nrs
    ```
 
-7. Optional: copy the Berkeley Mono font files from the Mac into
-   `home/common/fonts/`. They are not in git. Ghostty falls back to another
-   font without them.
-8. Rebuild from the checkout to confirm the loop works:
+   After this the Beelink accepts only the Home-RSA SSH key, so do it at the
+   keyboard.
+
+7. Join Tailscale, then check access from the Mac:
 
    ```bash
-   nrs
+   sudo tailscale up            # on the Beelink; open the printed link
+   ssh beelink true && echo ok  # on the Mac
    ```
 
+8. Check GitHub access and signing, on the Beelink:
+
+   ```bash
+   ssh -T git@github.com        # "Hi donaldgifford! ..."
+   cd ~/code/nix-config && git commit --allow-empty -m "test: signing"
+   git cat-file -p HEAD | grep -c 'BEGIN SSH SIGNATURE'   # prints 1
+   git reset --hard HEAD~1
+   ```
+
+   `git log --show-signature` would need an allowed-signers file, so check
+   the raw commit instead. GitHub shows commits from here as **Verified**
+   once pushed. Drop the test commit with the `git reset`.
+
 9. One-time logins: `atuin login`, `gh auth login`, then `mise install`.
+10. Set up Rex, from the Mac. This installs the Rex server on the Beelink
+    as a systemd user service; lingering (in `configuration.nix`) starts it
+    at boot. `--tailscale` makes the server its own tailnet node, the same
+    way the Mac's server is, which is how the phone reaches it: over the
+    tailnet, with no SSH key on the phone. Match the Mac's release channel
+    (`rex server status` shows the version):
+
+    ```bash
+    rex server install ssh://beelink --label beelink --channel preview -- --tailscale
+    rex -S beelink server status       # shows a Tailscale sign-in link the first time
+    ```
+
+    Open the sign-in link once. Then, to add it on the phone, show the
+    pairing QR code and scan it with Rex on the phone:
+
+    ```bash
+    rex -S beelink server tailscale pair
+    ```
+
+    `--label` puts the host in your Rex home, so the phone should list it
+    without pairing too; the QR code is the fallback.
+
+11. Optional: copy the Berkeley Mono font files from the Mac into
+   `home/common/fonts/`. They are not in git. Ghostty falls back to another
+   font without them.
 
 ## 7. Check the hardware
 
