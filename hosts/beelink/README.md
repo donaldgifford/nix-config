@@ -313,27 +313,35 @@ After first boot, commit the hardware file from the Beelink.
    once pushed. Drop the test commit with the `git reset`.
 
 9. One-time logins: `atuin login`, `gh auth login`, then `mise install`.
-10. Set up Rex, from the Mac. This installs the Rex server on the Beelink
-    as a systemd user service; lingering (in `configuration.nix`) starts it
-    at boot. `--tailscale` makes the server its own tailnet node, the same
-    way the Mac's server is, which is how the phone reaches it: over the
-    tailnet, with no SSH key on the phone. Match the Mac's release channel
-    (`rex server status` shows the version):
+10. Set up Rex, from the Mac, over the LAN address (`ssh.nix` maps it to
+    the Home-RSA key, and Rex runs the user's own `ssh`):
 
     ```bash
-    rex server install ssh://beelink --label beelink --channel preview -- --tailscale
-    rex -S beelink server status       # shows a Tailscale sign-in link the first time
+    rex server install ssh://donald@<beelink-ip> --label beelink --channel preview
     ```
 
-    Open the sign-in link once. Then, to add it on the phone, show the
-    pairing QR code and scan it with Rex on the phone:
+    This puts `rex` in `~/.local/bin` on the Beelink and writes
+    `rex.service` and `rex.socket` as systemd user units; lingering (in
+    `configuration.nix`) keeps them up while logged out. `--label` adds the
+    host to your Rex home, which the phone shares. Server flags cannot be
+    passed after `--` over `ssh://`.
+
+    For the phone, the server runs as its own tailnet node, separate from
+    `tailscaled`. `home/nixos.nix` adds `--tailscale` through a drop-in,
+    `rex.service.d/tailscale.conf`. The node only exists while the server
+    runs, so start the server at boot rather than on the first local `rex`
+    command, then restart it to pick up the drop-in:
 
     ```bash
-    rex -S beelink server tailscale pair
+    # on the Beelink, after an nrs that includes the drop-in
+    systemctl --user daemon-reload
+    systemctl --user enable rex.service
+    systemctl --user restart rex.service
+    rex server status            # shows a Tailscale sign-in link the first time
     ```
 
-    `--label` puts the host in your Rex home, so the phone should list it
-    without pairing too; the QR code is the fallback.
+    Open the sign-in link once. Rex on the phone then lists `beelink`; if
+    not, scan the QR code from `rex server tailscale pair` on the Beelink.
 
 11. Optional: copy the Berkeley Mono font files from the Mac into
    `home/common/fonts/`. They are not in git. Ghostty falls back to another

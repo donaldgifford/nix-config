@@ -59,4 +59,18 @@
   home.sessionPath = [
     "$HOME/.local/bin"
   ];
+
+  # ── Rex server on the tailnet ───────────────────────────────────────────────
+  # `rex server install` (run from the Mac, see hosts/beelink/README.md) puts
+  # rex in ~/.local/bin and writes rex.service and rex.socket; it may rewrite
+  # them, so changes go in a drop-in. --tailscale makes the server its own
+  # tailnet node, separate from the system tailscaled, which is how Rex on the
+  # phone reaches this machine. The node only exists while the server runs,
+  # so rex.service is also enabled once by hand (`systemctl --user enable
+  # rex.service`) to start it at boot instead of on the first local `rex`.
+  xdg.configFile."systemd/user/rex.service.d/tailscale.conf".text = ''
+    [Service]
+    ExecStart=
+    ExecStart=%h/.local/bin/rex server run --log-format text --tailscale
+  '';
 }
