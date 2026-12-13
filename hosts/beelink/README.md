@@ -316,7 +316,28 @@ After first boot, commit the hardware file from the Beelink.
    the raw commit instead. GitHub shows commits from here as **Verified**
    once pushed. Drop the test commit with the `git reset`.
 
-9. One-time logins: `atuin login`, `gh auth login`, then `mise install`.
+9. One-time logins, in this order:
+
+   ```bash
+   gh auth login --insecure-storage   # device code; works over ssh
+   atuin login -u donald              # password + encryption key (1Password)
+   atuin sync
+   mise install
+   ```
+
+   - `gh` first: on Linux mise reads its GitHub token from `gh auth token`
+     (`home/common/mise.nix`), which the private aqua registry needs.
+     `--insecure-storage` keeps the token in `~/.config/gh/hosts.yml`,
+     readable only by you; the GNOME keyring is not unlocked in an ssh
+     session and gh can hang waiting for it.
+   - atuin syncs to `https://atuin.fartlab.dev`. `atuin status` keeps
+     showing "Last sync: 1969" with record sync on; `atuin sync` reporting
+     "Sync complete" is the real check.
+   - mise installs prebuilt node and python (`all_compile = false`), run
+     through nix-ld. A Rust "checksum failed" on the first try was a bad
+     download; a second `mise install` fixed it.
+   - Docker is rootless: `docker run --rm hello-world` works as `donald`
+     with no `docker` group.
 10. Set up Rex, from the Mac, over the LAN address (`ssh.nix` maps it to
     the Home-RSA key, and Rex runs the user's own `ssh`):
 

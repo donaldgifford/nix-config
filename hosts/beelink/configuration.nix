@@ -126,6 +126,26 @@
   services.tailscale.enable = true;
   networking.firewall.trustedInterfaces = [ "tailscale0" ];
 
+  # ── Docker (rootless) ───────────────────────────────────────────────────────
+  # Rootless: the daemon runs as donald, as a user service that lingering
+  # starts at boot. Not the `docker` group, which is root by another name:
+  # agents run as donald here and must not get root (see #168).
+  # setSocketVariable points DOCKER_HOST at the user's socket.
+  virtualisation.docker.rootless = {
+    enable = true;
+    setSocketVariable = true;
+  };
+
+  # ── Never sleep ─────────────────────────────────────────────────────────────
+  # Reached remotely, so it must stay up. swayidle only locks and blanks the
+  # screen; this also stops a stray `systemctl suspend` or a power-key policy.
+  systemd.targets = {
+    sleep.enable = false;
+    suspend.enable = false;
+    hibernate.enable = false;
+    hybrid-sleep.enable = false;
+  };
+
   # ── DBus / PolicyKit ────────────────────────────────────────────────────────
   services.dbus.enable = true;
   security.polkit.enable = true;

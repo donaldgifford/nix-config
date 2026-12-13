@@ -2,6 +2,7 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
 format = """
+$hostname\
 ${custom.dir}\
 $git_branch\
 ${custom.worktree}\
@@ -31,6 +32,15 @@ palette = 'warm_burnout_dark'
 
 [fill]
 symbol = " "
+
+# ── Host ────────────────────────────────────────────────────────────────────
+# Always shown, not only over ssh: a Rex pane on the Beelink is started by
+# the Rex server, not an ssh login, so ssh_only would hide it there.
+[hostname]
+ssh_only = false
+trim_at = "."
+style = "dimmed"
+format = '[$hostname]($style) '
 
 # ── Path ────────────────────────────────────────────────────────────────────
 # short-path.sh instead of starship's directory module: parents are cut to

@@ -110,6 +110,11 @@ export CYAN RED YELLOW GREEN DIM RESET
 # Build status line
 line=""
 
+# Host, so a session on the Beelink (or any other box) says where it runs.
+# `uname -n` is everywhere; cut a domain such as ".local" off the name.
+host=$(uname -n)
+line+="$(printf "${DIM}%s${RESET} " "${host%%.*}")"
+
 # Directory
 line+="$(printf "${CYAN}%s${RESET}" "$short_dir")"
 

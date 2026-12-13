@@ -72,24 +72,27 @@ in
         # rate limits), read from the login keychain. If the item is missing,
         # mise falls back to its other token sources. An exported GITHUB_TOKEN
         # or MISE_GITHUB_TOKEN takes priority over this. See START_HERE.md.
-        # macOS only (`security` is the Keychain CLI); on Linux mise uses its
-        # other token sources until a token lookup is wired (INV-0007).
-        github = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-          credential_command = "security find-generic-password -s mise-aqua-registry -w";
-        };
-        # Likely the Linux answer: take the token from gh's own login instead
-        # of a PAT. As the non-Darwin branch of the option above, for example:
-        # credential_command = ''${lib.getExe config.programs.gh.package} auth token --hostname "''${MISE_CREDENTIAL_HOST:-github.com}"'';
+        # On Linux (the Beelink) there is no Keychain: take gh's own login
+        # token instead, after a one-time `gh auth login` on the machine. Its
+        # `repo` scope reads the private registry below.
+        github.credential_command =
+          if pkgs.stdenv.hostPlatform.isDarwin then
+            "security find-generic-password -s mise-aqua-registry -w"
+          else
+            ''${lib.getExe config.programs.gh.package} auth token --hostname "''${MISE_CREDENTIAL_HOST:-github.com}"'';
         # Private aqua registry, checked before the registry built into mise
         # (aqua.baked_registry stays on, so public tools resolve as before).
         # It holds first-party tools such as aqua:donaldgifford/boilermate.
         # mise fetches every listed registry before any aqua install, so this
         # depends on the token above: if it stops working, aqua installs fail
         # with a 404 for this registry once its cached copy expires.
-        # macOS only, because the keychain token command above is macOS only.
-        aqua = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-          registries = [ "https://github.com/donaldgifford/Aqua-Registry" ];
-        };
+        aqua.registries = [ "https://github.com/donaldgifford/Aqua-Registry" ];
+        # Prebuilt node/python, not compiled from source. mise defaults this
+        # to true on NixOS (deprecated default, warns on every install), which
+        # made node's build fail for want of a python. The Beelink runs the
+        # prebuilt binaries through nix-ld (hosts/beelink/configuration.nix).
+        # Already the default on macOS.
+        all_compile = false;
         # Auto-install tools when entering a directory with a mise.toml
         not_found_auto_install = true;
         # Directories to always trust (no confirmation prompt)
