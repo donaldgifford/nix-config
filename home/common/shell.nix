@@ -239,9 +239,10 @@
         alias nrs="sudo darwin-rebuild switch --flake ~/code/nix-config"
         alias nrd="darwin-rebuild build --flake ~/code/nix-config && nvd diff /run/current-system result"
       else
-        alias nrs="sudo nixos-rebuild switch --flake ~/code/nix-config#workstation"
-        alias nrt="sudo nixos-rebuild test --flake ~/code/nix-config#workstation"
-        alias nrd="nixos-rebuild build --flake ~/code/nix-config#workstation && nvd diff /run/current-system result"
+        # No #attr: nixos-rebuild picks nixosConfigurations.<hostname>.
+        alias nrs="sudo nixos-rebuild switch --flake ~/code/nix-config"
+        alias nrt="sudo nixos-rebuild test --flake ~/code/nix-config"
+        alias nrd="nixos-rebuild build --flake ~/code/nix-config && nvd diff /run/current-system result"
       fi
       alias nfu="nix flake update ~/code/nix-config"
 
@@ -257,7 +258,7 @@
         if [[ "$(uname)" == "Darwin" ]]; then
           attr="darwinConfigurations.donald-mbp.config.home-manager.users.donaldgifford.xdg.configFile.\"$rel\".source"
         else
-          attr="nixosConfigurations.workstation.config.home-manager.users.donald.xdg.configFile.\"$rel\".source"
+          attr="nixosConfigurations.$(hostname).config.home-manager.users.donald.xdg.configFile.\"$rel\".source"
         fi
         local generated
         generated=$(nix eval --raw "$HOME/code/nix-config#$attr" 2>/dev/null) \
@@ -460,7 +461,7 @@
         }
       else
         {
-          nrs = "sudo nixos-rebuild switch --flake ~/code/nix-config#workstation";
+          nrs = "sudo nixos-rebuild switch --flake ~/code/nix-config";
         }
     );
   };

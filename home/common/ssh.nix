@@ -159,10 +159,30 @@ in
         IdentityFile = "~/.ssh/donald.pub";
       };
 
+      # ── Beelink (dev box) ───────────────────────────────────────────────────
+      # Reached over Tailscale; "beelink" resolves through MagicDNS. Accepts
+      # only Home-RSA (hosts/beelink/configuration.nix).
+      "beelink" = {
+        Hostname = "beelink";
+        User = "donald";
+        IdentityFile = "~/.ssh/home-rsa.pub";
+      };
+
+      # Its LAN address, for when the Mac's Tailscale is off; tools that take
+      # only an ssh:// URL (`rex server install`) get the right key this way.
+      # A DHCP lease: reserve it in UniFi or update this if it changes.
+      "10.10.10.66" = {
+        User = "donald";
+        IdentityFile = "~/.ssh/home-rsa.pub";
+      };
+
       # ── GitHub ──────────────────────────────────────────────────────────────
+      # macOS: the 1Password key. Linux: a key file generated on the machine
+      # (no 1Password app there); see localGithubKey in git.nix.
       "github.com" = {
         User = "git";
-        IdentityFile = "~/.ssh/github-rsa.pub";
+        IdentityFile =
+          if pkgs.stdenv.hostPlatform.isDarwin then "~/.ssh/github-rsa.pub" else "~/.ssh/github";
       };
 
       # ── exe.dev ─────────────────────────────────────────────────────────────

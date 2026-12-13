@@ -20,6 +20,7 @@ Design docs, plans, and implementation docs can reference investigations by ID
 | INV-0004 | Audit Rex settings for Home Manager | Concluded | 2026-11-26 | Donald Gifford | [0004-audit-rex-settings-for-home-manager.md](0004-audit-rex-settings-for-home-manager.md) |
 | INV-0005 | Compare mr boxington and kache for Rust build caching | In Progress | 2026-11-29 | Donald Gifford | [0005-compare-mr-boxington-and-kache-for-rust-build-caching.md](0005-compare-mr-boxington-and-kache-for-rust-build-caching.md) |
 | INV-0006 | Post-quantum readiness of SSH and git signing in this setup | In Progress | 2026-12-03 | Donald Gifford | [0006-post-quantum-readiness-of-ssh-and-git-signing-in-this-setup.md](0006-post-quantum-readiness-of-ssh-and-git-signing-in-this-setup.md) |
+| INV-0007 | Use the Beelink EQR6 to bring the Linux side level with the Mac | In Progress | 2026-12-08 | Donald Gifford | [0007-use-the-beelink-eqr6-to-bring-the-linux-side-level-with-the-mac.md](0007-use-the-beelink-eqr6-to-bring-the-linux-side-level-with-the-mac.md) |
 <!-- markdownlint-restore -->
 <!-- END DOCZ AUTO-GENERATED -->
 <!-- BEGIN DOCZ AUTO-GENERATED -->

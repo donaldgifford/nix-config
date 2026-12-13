@@ -17,6 +17,12 @@ NixOS:
 sudo nixos-rebuild switch --flake ~/code/nix-config#workstation
 ```
 
+NixOS on the Beelink EQR6 (install guide: [hosts/beelink/README.md](hosts/beelink/README.md)):
+
+```bash
+sudo nixos-rebuild switch --flake ~/code/nix-config#beelink
+```
+
 ## Structure
 
 ```

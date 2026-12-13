@@ -5,9 +5,11 @@ set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
 flake := justfile_directory()
 rebuild := if os() == "macos" { "darwin-rebuild" } else { "nixos-rebuild" }
-target := if os() == "macos" { flake } else { flake + "#workstation" }
-pkgs_attr := if os() == "macos" { ".#darwinConfigurations.donald-mbp.pkgs" } else { ".#nixosConfigurations.workstation.pkgs" }
-system_attr := if os() == "macos" { ".#darwinConfigurations.donald-mbp.system" } else { ".#nixosConfigurations.workstation.config.system.build.toplevel" }
+# NixOS hosts (workstation, beelink) are named after their hostname.
+host := `hostname -s`
+target := if os() == "macos" { flake } else { flake + "#" + host }
+pkgs_attr := if os() == "macos" { ".#darwinConfigurations.donald-mbp.pkgs" } else { ".#nixosConfigurations." + host + ".pkgs" }
+system_attr := if os() == "macos" { ".#darwinConfigurations.donald-mbp.system" } else { ".#nixosConfigurations." + host + ".config.system.build.toplevel" }
 
 # Default: list recipes
 _default:
@@ -245,7 +247,7 @@ cves input="":
 # Format all tracked nix files (except the generated hardware-configuration.nix)
 [group('check')]
 fmt:
-    git -C {{ flake }} ls-files -z '*.nix' ':!hosts/workstation/hardware-configuration.nix' | xargs -0 nixfmt
+    git -C {{ flake }} ls-files -z '*.nix' ':!hosts/*/hardware-configuration.nix' | xargs -0 nixfmt
 
 # Lint nix: statix (see statix.toml) + deadnix (backup/ skipped, unused module args allowed)
 [group('check')]
@@ -256,5 +258,5 @@ lint:
 # Pre-commit gate: formatting, lint, flake evaluates
 [group('check')]
 check: lint
-    git -C {{ flake }} ls-files -z '*.nix' ':!hosts/workstation/hardware-configuration.nix' | xargs -0 nixfmt --check
+    git -C {{ flake }} ls-files -z '*.nix' ':!hosts/*/hardware-configuration.nix' | xargs -0 nixfmt --check
     nix flake check {{ flake }}
