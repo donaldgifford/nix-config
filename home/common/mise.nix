@@ -87,6 +87,12 @@ in
         # depends on the token above: if it stops working, aqua installs fail
         # with a 404 for this registry once its cached copy expires.
         aqua.registries = [ "https://github.com/donaldgifford/Aqua-Registry" ];
+        # Prebuilt node/python, not compiled from source. mise defaults this
+        # to true on NixOS (deprecated default, warns on every install), which
+        # made node's build fail for want of a python. The Beelink runs the
+        # prebuilt binaries through nix-ld (hosts/beelink/configuration.nix).
+        # Already the default on macOS.
+        all_compile = false;
         # Auto-install tools when entering a directory with a mise.toml
         not_found_auto_install = true;
         # Directories to always trust (no confirmation prompt)
