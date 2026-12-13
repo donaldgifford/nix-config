@@ -36,6 +36,20 @@ in
     ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQC+1rrytuxC/MXh12LYgjCaOA+bD3Xm4tr2QEo9KnQ75AdfnovDafms1Zh+l+rhmS4neuJjt2uaqqXnm/X87nRKlqmiF0q8JEGtgbHEOhACtH7bFGDEmcK0fsdm+s3wtzTShMWpMW1Ilx0YY5Ng0GyVCODFmIO9GiaGshceoDKOlA5LvXjym8xQLoCMDAfRrmQnhVc4qfg2gFWiOktgXKDS7g749BFAZOM0+568l6gc3uEdv/quVa/AX5KHaH45DrY7kMm5z75xv57EVuuDYxtv8j01sjWWlfKxhrWVEuvDIFXU84Gizh4N1LRwfPHbOteWk1fFgOBkF0/6c1DhzkyZswWG6EKvNX0XOrFPVS9LOu6i/rBVI4rS6G2IBJGrY0zuRThzgGQUYvjHMAYSe1wDbkPmAO3PVVBBt2bIDMXH1y9ytzMOk6gRialVsgVUizFnzh/C5mcpgDQ9V8utAPv9rJU2mv5rLEIo5w0dR6hhxZx7czyccxHwvhjy50+KAuO4xuHkSB+BgC7QodsEguLToqKsU5X2BWYbA+IPUTrPVxlhCtTc5wTiPdn0ssnyLx36tn8fAhFjA+x/wMQVg3W+HJIf/EcisoksPg27IToU3Qtt52uCJBuZl6h6/IigFJS0oH1xmaIynAvOdF0Z0tF6wj9rmGYr+0iwJ5XRB5NC9w== Home-RSA
   '';
 
+  # Public half of the 1Password item "exe-dev" (RSA 4096), my personal
+  # exe.dev key. exe.dev treats any key it does not know as a new user, so
+  # ssh must offer exactly this one.
+  home.file.".ssh/exe-dev.pub".text = ''
+    ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQC4LeWRrTrk+L+yKA4oxsZ+Y3y1UYdcFr+acu4QmaST4mG4cT4lZdyv0c7vE1JNml+b6K1kWj4luYU0s1Up9/GCRYS+SKKxgf3gzcjmVhFFy/fu2wIWb6xx/buxwrNYTGXBUmM+bFTLgtNm6X3pzOBIYYQfkUaSZCKXnqmb7pW5h9kcVjuHn+crWpEaxODLq1k3hbcrzCguIKhJUolDtS/Iq1To+e+3qP5frgKsW2dMfp6moe2W4wbYV3dy7rYjgpddjrN3EZX6HqL2kPGGWo1WP/6RWQ8aMo3yQI4w5cZ/bL6ciPjAisuE2B0sVaPGvev2oCnO5ehWBG+vuGdKd5uCWaXUsLxWzkT9u9V1pxEcrapRs1G8MM4mV4REff5YefjnFFRfxS4oHAa3HSDdM4MYkiEEhKQjYiRxIPdVTk/2HyfbuFTQK9PXvajJE6PZxP2AM33H3x4mc+3rUr7vC1RBALiKmKcDtaYyy1ZAjSvUIQVMpHlFQmnIKTXsJYaonSQBN/ZM/0OAtyFESoesA6kyCcdpCkaBt/uvTWFOgxdYWm4N9KyxGJAyYmPU6Mg0qtRqSrGvlq69RHgCQv+Dcuy5Jgfznv3S32w3llAjNntSZRPoucHpASONZKgP+JQkShNn4ZysyeiHV72DCbNIo+DvC9QU0aLBcG0PX5Zl/UCIQQ== exe-dev
+  '';
+
+  # Public half of the 1Password item "exe-dev-agent" (RSA 4096, homelab
+  # vault), the key exe.dev knows as "agent". The 1Password agent serves it
+  # through config/1Password/ssh/agent.toml.
+  home.file.".ssh/exe-dev-agent.pub".text = ''
+    ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQCp/dA/xKJq5w1KDNYOAiS6PnCieKdyzK2eNzUqJ5vq/CUILjpHoCylSTJGSSznkjzvQDKudbj5ALqbGYDKDXHK9W6KnIuv/sd+RH25r2JaYq6L87XPaHvJVTGPsUNe2XT5vZE0EUDCUxyzdWwOwtgCB5xyVZzAXTL6mCf2c5hIaqqqnmuvF8aTEUI3KZ9IO//GARTq9K8fwUl7mGl3l6mcwHBDDwO7G8u2tgqsl6op55AAEwpcC8Y1IBizaVcS7cSR1kF2N09W1eLDdOInii5o3Zm36c6Yr+dcWQDeRh8JtwBHZedcwTlQxL+FdgsBoGR6w7MC6OO841xtPZlvRa9JHYmNF2ssfh9ejcIcIoy5lKa31MNCY/10QEHw7KOi/umB76HYTWr7VUJFHfklWOGXiauiRdkiznzc6dls0ms9rVvCkEvAqIpZzfM5/ucLtgirbTaIMKu1t7toZ5a5j6/JL6A/L1rs0SKlgq/bDG9veZvUp2SGOobVY3YIr4S/xvOjVKJy97QI2w0xBPICLGB4arHKH2zS9I/04FV120A+v6NRACQcsWuH1MwtLD9bb6bm2+v5doh4WCyRj0PJxXlzq1jruBgITVLkCXDy9TmScDche1WnEpQ5ySzbipPJCRttw859dICblL4/raAWpwvrMCyFq9TxlnKzM84x3y2ltw== exe-dev-agent
+  '';
+
   programs.ssh = {
     enable = true;
     # nixpkgs OpenSSH instead of the copy macOS ships (10.5 as of macOS 27.2):
@@ -151,7 +165,22 @@ in
         IdentityFile = "~/.ssh/github-rsa.pub";
       };
 
-      # ── r740a (fartlab) ───────────────────────────────────────────────────
+      # ── exe.dev ─────────────────────────────────────────────────────────────
+      # Never run a bare `ssh exe.dev` with an unregistered key: exe.dev
+      # starts a new-user registration for it.
+      "exe.dev *.exe.xyz" = {
+        IdentityFile = "~/.ssh/exe-dev.pub";
+        IdentitiesOnly = "yes";
+      };
+
+      # Same service, logged in with the "agent" key.
+      "exe-agent" = {
+        Hostname = "exe.dev";
+        IdentityFile = "~/.ssh/exe-dev-agent.pub";
+        IdentitiesOnly = "yes";
+      };
+
+      # ── r740a (fartlab)───────────────────────────────────────────────────
       "r740a 10.10.11.20" = {
         Hostname = "10.10.11.20";
         User = "root";
