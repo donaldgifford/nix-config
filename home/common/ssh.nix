@@ -6,12 +6,9 @@
 }:
 
 let
-  # 1Password SSH agent socket differs between platforms
-  agentSocket =
-    if pkgs.stdenv.hostPlatform.isDarwin then
-      "\"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock\""
-    else
-      "~/.1password/agent.sock";
+  # 1Password SSH agent, Mac only. The Linux host (the headless Beelink) has
+  # no 1Password app, so no agent: it uses key files such as ~/.ssh/github.
+  agentSocket = "\"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock\"";
 
   # Keys offered to the homelab hosts, new one first. "Home-RSA" (RSA 4096)
   # replaces "root_home" (Ed25519); both are offered until every host has
@@ -64,8 +61,7 @@ in
     # directive names. NOTE: home/linux/ssh.nix must stay on matchBlocks —
     # the workstation's home-manager-stable (25.11) has no `settings` option.
     settings = {
-      "*" = {
-        IdentityAgent = agentSocket;
+      "*" = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin { IdentityAgent = agentSocket; } // {
         # Without this, ssh tries every key in the 1P agent per connection
         # and servers kick us out with "Too many authentication failures"
         # before hitting the right one.

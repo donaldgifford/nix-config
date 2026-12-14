@@ -434,16 +434,10 @@
         ($env.HOME + "/go/bin")
       ])
     ''
-    + (
-      if pkgs.stdenv.hostPlatform.isDarwin then
-        ''
-          $env.SSH_AUTH_SOCK = ($env.HOME + "/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock")
-        ''
-      else
-        ''
-          $env.SSH_AUTH_SOCK = ($env.HOME + "/.1password/agent.sock")
-        ''
-    );
+    # 1Password SSH agent on the Mac. The Linux host has no 1Password app.
+    + lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+      $env.SSH_AUTH_SOCK = ($env.HOME + "/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock")
+    '';
 
     shellAliases = {
       ls = "eza --icons";

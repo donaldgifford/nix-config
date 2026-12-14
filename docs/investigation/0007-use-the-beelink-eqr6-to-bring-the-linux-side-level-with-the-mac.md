@@ -326,8 +326,6 @@ flashed with Etcher. Notes for anyone repeating it:
 
 These need the installed system:
 
-- Output names for the two HDMI ports. `home/linux/sway.nix` has a display
-  block for the workstation's `DP-2`, which does nothing on the Beelink.
 - Whether suspend and resume work.
 - Whether the firmware's Secure Boot setting can be changed. One owner of a
   different EQR6 variant found it greyed out.
@@ -377,8 +375,10 @@ The workstation and `home/linux.nix` are untouched.
 1. **Install the Beelink** by following `hosts/beelink/README.md`. Commit the
    real hardware file. Record the hardware-check table here.
 2. **Close the Linux gaps the install shows up.** Known ones:
-   - Add a Sway display block for the Beelink's outputs. Display settings are
-     per host, so this likely moves out of the shared `sway.nix`.
+   - ~~Add a Sway display block for the Beelink's outputs.~~ Dropped: the
+     Beelink became headless (no Sway, greetd, audio, Bluetooth or 1Password
+     app), since it is used as a remote dev box and nobody is there to
+     approve 1Password prompts.
    - Give mise a GitHub token on Linux, for example through `secret-tool` and
      gnome-keyring, which the system config already enables.
    - Make `temporal-oidc` store its token somewhere other than the Keychain,

@@ -91,20 +91,20 @@
     ]
     ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       # ── Linux-only ──────────────────────────────────────────────────────────
-      # ── 1Password ────────────────────────────────────────────────────────────
-      _1password-cli # op CLI — required for SSH agent and git signing
-      _1password-gui # required for op-ssh-sign (git commit signing)
+      # Only the headless Beelink reaches this list (the workstation uses
+      # home/linux/packages.nix). op comes from programs._1password in the
+      # host config; there is no 1Password app.
 
-      # ── Wayland / Sway utilities ─────────────────────────────────────────────
-      wl-clipboard # wl-copy / wl-paste
-      grim # screenshot
-      slurp # region selection for screenshots
-      brightnessctl # brightness control
-      pamixer # volume control
-      playerctl # media player control
-      pavucontrol # GUI volume control
-      xdg-utils
+      # kubectl plugins from nixpkgs instead of krew, which the Mac still uses
+      # (ctx, ns, cnpg, validate). kubectx ships `kubectx` / `kubens`, not
+      # `kubectl ctx`; the kctx alias points at it.
+      kubectx
+      kubectl-cnpg
+      kubectl-validate
 
+      # pdftoppm, which Claude Code uses to read PDFs. The Mac gets it from
+      # the poppler brew.
+      poppler-utils
     ]
     ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
       # ── macOS-only ──────────────────────────────────────────────────────────
