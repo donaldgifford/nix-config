@@ -27,7 +27,56 @@
 
   # ── Networking ──────────────────────────────────────────────────────────────
   networking.hostName = "beelink";
-  networking.networkmanager.enable = true;
+  networking.networkmanager = {
+    enable = true;
+    # Intel WiFi cards are known to drop off when idle with power saving on,
+    # and this box is reached over WiFi with nobody on site.
+    wifi.powersave = false;
+  };
+
+  # Brings the network back with nobody on site (there is no KVM). Every
+  # minute, ping the default gateway, or 1.1.1.1 if it does not answer. After
+  # 5 failed minutes restart NetworkManager; after 15, reboot. No reboot in
+  # the first 30 minutes after boot, so a long outage (the router down)
+  # reboots at most about every 45 minutes instead of looping. The count is
+  # in /run, so a reboot resets it. Log: `journalctl -u net-watchdog`.
+  systemd.services.net-watchdog = {
+    description = "Restart networking, then reboot, if the network stays down";
+    path = with pkgs; [
+      iputils
+      iproute2
+      gawk
+      coreutils
+      systemd
+    ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      state=/run/net-watchdog
+      gw=$(ip -4 route show default | awk '{ print $3; exit }')
+      if { [ -n "$gw" ] && ping -c 3 -W 2 "$gw" >/dev/null 2>&1; } \
+        || ping -c 3 -W 2 1.1.1.1 >/dev/null 2>&1; then
+        rm -f "$state"
+        exit 0
+      fi
+      fails=$(( $(cat "$state" 2>/dev/null || echo 0) + 1 ))
+      echo "$fails" > "$state"
+      echo "network unreachable for $fails checks"
+      if [ "$fails" -eq 5 ]; then
+        echo "restarting NetworkManager"
+        systemctl restart NetworkManager
+      elif [ "$fails" -ge 15 ] && [ "$(cut -d. -f1 /proc/uptime)" -gt 1800 ]; then
+        echo "rebooting"
+        systemctl reboot
+      fi
+    '';
+  };
+  systemd.timers.net-watchdog = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "5min";
+      OnUnitActiveSec = "1min";
+    };
+  };
 
   # ── Locale / Time ───────────────────────────────────────────────────────────
   time.timeZone = "America/Detroit";

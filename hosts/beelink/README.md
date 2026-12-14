@@ -387,6 +387,23 @@ Run these and record the results in INV-0007.
 The Beelink is headless: no desktop, audio or Bluetooth, and sleep is
 disabled, so there is nothing to check for those.
 
+## Staying reachable
+
+There is no KVM, so the box has to bring its own network back:
+
+- WiFi power saving is off, and NetworkManager rejoins the saved network at
+  boot. Its password is in the system profile, not a login keyring: check
+  that `nmcli -g 802-11-wireless-security.psk-flags con show <network>`
+  prints `0`.
+- `net-watchdog` pings the gateway every minute. It restarts NetworkManager
+  after 5 failed minutes and reboots after 15 (never in the first 30
+  minutes after boot). Log: `journalctl -u net-watchdog`.
+- Both wired profiles connect on their own, so an Ethernet cable is the
+  fallback if WiFi fails.
+- `tailscaled`, and Rex with its own tailnet node, start at boot.
+- Before rebooting after a change, check the switch worked while still
+  connected. `sudo nixos-rebuild switch --rollback` undoes it.
+
 ## Day to day
 
 ```bash
