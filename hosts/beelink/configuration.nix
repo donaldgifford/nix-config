@@ -211,7 +211,13 @@
     # server (`rex server install`) is up before anyone connects.
     linger = true;
   };
-  programs.zsh.enable = true;
+  programs.zsh = {
+    enable = true;
+    # Off: /etc/zshrc would export the GNU default LS_COLORS, which overrides
+    # eza's theme (EZA_CONFIG_DIR, set by `theme`). nix-darwin sets none, so
+    # this matches the Mac.
+    enableLsColors = false;
+  };
 
   # ── 1Password ───────────────────────────────────────────────────────────────
   # The op CLI only. No desktop app: it is what raises the approval prompts,
