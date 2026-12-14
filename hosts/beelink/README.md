@@ -234,10 +234,9 @@ After first boot, commit the hardware file from the Beelink.
 
 ## 6. First boot
 
-1. Log in as `donald` at the greeter. The password is the workstation's. Sway
-   starts.
-2. `Super+Return` opens a terminal (foot). `Super+d` opens the launcher.
-3. Join the WiFi again. The installer's connection is not carried over;
+1. Log in as `donald` at the text console. The password is the workstation's.
+   There is no desktop: the Beelink is headless.
+2. Join the WiFi again. The installer's connection is not carried over;
    NetworkManager remembers it from here on:
 
    ```bash
@@ -245,7 +244,7 @@ After first boot, commit the hardware file from the Beelink.
    nmcli device wifi connect "<network name>" --ask
    ```
 
-4. Make the Beelink's GitHub key. It is generated here and never leaves the
+3. Make the Beelink's GitHub key. It is generated here and never leaves the
    machine; git signs and pushes with it (`home/common/git.nix` and
    `ssh.nix` point at `~/.ssh/github` on Linux). RSA 4096 is the interim key
    type from INV-0006. No passphrase, so agents can push and sign
@@ -260,7 +259,7 @@ After first boot, commit the hardware file from the Beelink.
    public key **twice**, both titled `beelink`: once as an **Authentication
    key** and once as a **Signing key**.
 
-   Or from the Mac, once `ssh beelink` works (step 7). `gh` needs the two
+   Or from the Mac, once `ssh beelink` works (step 6). `gh` needs the two
    key scopes the first time:
 
    ```bash
@@ -270,7 +269,7 @@ After first boot, commit the hardware file from the Beelink.
    gh ssh-key add /tmp/beelink.pub --title beelink --type signing
    ```
 
-5. Clone the repo to `~/code/nix-config`. The path matters: every
+4. Clone the repo to `~/code/nix-config`. The path matters: every
    `~/.config` link points into it. Clone over HTTPS with the git config
    bypassed, since the system as installed may not have the key settings yet:
 
@@ -281,7 +280,7 @@ After first boot, commit the hardware file from the Beelink.
 
    Add `-b feat/beelink-nixos-host` until the Beelink branch is merged.
 
-6. Pick a theme once, then rebuild from the checkout. The `current` theme
+5. Pick a theme once, then rebuild from the checkout. The `current` theme
    link is not in git, so several tools have no colours until `theme` runs.
    Use the theme the repo has committed (the one the Mac runs, read it from
    `head -1 config/ghostty/config`): `theme` also rewrites theme lines in
@@ -296,14 +295,14 @@ After first boot, commit the hardware file from the Beelink.
    After this the Beelink accepts only the Home-RSA SSH key, so do it at the
    keyboard.
 
-7. Join Tailscale, then check access from the Mac:
+6. Join Tailscale, then check access from the Mac:
 
    ```bash
    sudo tailscale up            # on the Beelink; open the printed link
    ssh beelink true && echo ok  # on the Mac
    ```
 
-8. Check GitHub access and signing, on the Beelink:
+7. Check GitHub access and signing, on the Beelink:
 
    ```bash
    ssh -T git@github.com        # "Hi donaldgifford! ..."
@@ -316,7 +315,7 @@ After first boot, commit the hardware file from the Beelink.
    the raw commit instead. GitHub shows commits from here as **Verified**
    once pushed. Drop the test commit with the `git reset`.
 
-9. One-time logins, in this order:
+8. One-time logins, in this order:
 
    ```bash
    gh auth login --insecure-storage   # device code; works over ssh
@@ -338,7 +337,7 @@ After first boot, commit the hardware file from the Beelink.
      download; a second `mise install` fixed it.
    - Docker is rootless: `docker run --rm hello-world` works as `donald`
      with no `docker` group.
-10. Set up Rex, from the Mac, over the LAN address (`ssh.nix` maps it to
+9. Set up Rex, from the Mac, over the LAN address (`ssh.nix` maps it to
     the Home-RSA key, and Rex runs the user's own `ssh`):
 
     ```bash
@@ -368,7 +367,7 @@ After first boot, commit the hardware file from the Beelink.
     Open the sign-in link once. Rex on the phone then lists `beelink`; if
     not, scan the QR code from `rex server tailscale pair` on the Beelink.
 
-11. Optional: copy the Berkeley Mono font files from the Mac into
+10. Optional: copy the Berkeley Mono font files from the Mac into
    `home/common/fonts/`. They are not in git. Ghostty falls back to another
    font without them.
 
@@ -379,19 +378,31 @@ Run these and record the results in INV-0007.
 | Check | Command | Expect |
 | --- | --- | --- |
 | Drivers bound | `lspci -k` | `amdgpu`, `r8169`, `iwlwifi` in use |
-| Displays | `swaymsg -t get_outputs` | Both HDMI outputs listed |
 | CPU scaling | `cat /sys/devices/system/cpu/amd_pstate/status` | `active` |
 | WiFi | `nmcli device` | A `wifi` device is listed |
-| Bluetooth | `bluetoothctl show` | A controller is listed |
-| Audio | `wpctl status` | HDMI and headphone sinks |
 | Video decode | `nix run nixpkgs#libva-utils -- vainfo` | A list of VA-API profiles |
 | Both NICs | `ip -br link` | Two `enp…` interfaces |
-| Suspend | `systemctl suspend`, then wake | Session returns |
 | Firmware | `fwupdmgr get-devices` | Devices listed |
 
-Sway's display block in `home/linux/sway.nix` names the workstation's `DP-2`
-output. It does nothing on the Beelink; add a block for the HDMI output names
-that `swaymsg -t get_outputs` reports.
+The Beelink is headless: no desktop, audio or Bluetooth, and sleep is
+disabled, so there is nothing to check for those.
+
+## Staying reachable
+
+There is no KVM, so the box has to bring its own network back:
+
+- WiFi power saving is off, and NetworkManager rejoins the saved network at
+  boot. Its password is in the system profile, not a login keyring: check
+  that `nmcli -g 802-11-wireless-security.psk-flags con show <network>`
+  prints `0`.
+- `net-watchdog` pings the gateway every minute. It restarts NetworkManager
+  after 5 failed minutes and reboots after 15 (never in the first 30
+  minutes after boot). Log: `journalctl -u net-watchdog`.
+- Both wired profiles connect on their own, so an Ethernet cable is the
+  fallback if WiFi fails.
+- `tailscaled`, and Rex with its own tailnet node, start at boot.
+- Before rebooting after a change, check the switch worked while still
+  connected. `sudo nixos-rebuild switch --rollback` undoes it.
 
 ## Day to day
 

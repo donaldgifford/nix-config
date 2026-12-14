@@ -1,9 +1,9 @@
 # Beelink EQR6 — Ryzen 7 6800H, Radeon 680M, 32 GB, 1 TB NVMe, 2x 1 GbE, WiFi 6.
 #
-# A second workstation-class NixOS host. It differs from hosts/workstation in
-# three ways: no Nvidia (the AMD iGPU needs no out-of-tree driver or wlroots
-# workarounds), disko owns the disk layout, and it follows the same nixpkgs as
-# the Mac. CPU / GPU / SSD defaults come from nixos-hardware (see flake.nix).
+# A headless remote dev box, reached over SSH, Tailscale and Rex. It differs
+# from hosts/workstation in that it has no desktop and no Nvidia, disko owns
+# the disk layout, and it follows the same nixpkgs as the Mac. CPU / GPU / SSD
+# defaults come from nixos-hardware (see flake.nix).
 # Background and open items: INV-0007. Install steps: ./README.md.
 { pkgs, ... }:
 
@@ -27,80 +27,69 @@
 
   # ── Networking ──────────────────────────────────────────────────────────────
   networking.hostName = "beelink";
-  networking.networkmanager.enable = true;
+  networking.networkmanager = {
+    enable = true;
+    # Intel WiFi cards are known to drop off when idle with power saving on,
+    # and this box is reached over WiFi with nobody on site.
+    wifi.powersave = false;
+  };
+
+  # Brings the network back with nobody on site (there is no KVM). Every
+  # minute, ping the default gateway, or 1.1.1.1 if it does not answer. After
+  # 5 failed minutes restart NetworkManager; after 15, reboot. No reboot in
+  # the first 30 minutes after boot, so a long outage (the router down)
+  # reboots at most about every 45 minutes instead of looping. The count is
+  # in /run, so a reboot resets it. Log: `journalctl -u net-watchdog`.
+  systemd.services.net-watchdog = {
+    description = "Restart networking, then reboot, if the network stays down";
+    path = with pkgs; [
+      iputils
+      iproute2
+      gawk
+      coreutils
+      systemd
+    ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      state=/run/net-watchdog
+      gw=$(ip -4 route show default | awk '{ print $3; exit }')
+      if { [ -n "$gw" ] && ping -c 3 -W 2 "$gw" >/dev/null 2>&1; } \
+        || ping -c 3 -W 2 1.1.1.1 >/dev/null 2>&1; then
+        rm -f "$state"
+        exit 0
+      fi
+      fails=$(( $(cat "$state" 2>/dev/null || echo 0) + 1 ))
+      echo "$fails" > "$state"
+      echo "network unreachable for $fails checks"
+      if [ "$fails" -eq 5 ]; then
+        echo "restarting NetworkManager"
+        systemctl restart NetworkManager
+      elif [ "$fails" -ge 15 ] && [ "$(cut -d. -f1 /proc/uptime)" -gt 1800 ]; then
+        echo "rebooting"
+        systemctl reboot
+      fi
+    '';
+  };
+  systemd.timers.net-watchdog = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "5min";
+      OnUnitActiveSec = "1min";
+    };
+  };
 
   # ── Locale / Time ───────────────────────────────────────────────────────────
   time.timeZone = "America/Detroit";
   i18n.defaultLocale = "en_US.UTF-8";
 
+  # ── Headless ────────────────────────────────────────────────────────────────
+  # A remote dev box: no desktop, audio or Bluetooth. A monitor gets a text
+  # console login. The workstation keeps the Sway desktop.
+
   # ── Graphics ────────────────────────────────────────────────────────────────
-  # Mesa (radeonsi / RADV) covers GL, Vulkan and VA-API for the 680M.
-  hardware.graphics = {
-    enable = true;
-    enable32Bit = true;
-  };
-
-  environment.variables = {
-    NIXOS_OZONE_WL = "1"; # Electron apps use Wayland
-    MOZ_ENABLE_WAYLAND = "1";
-    QT_QPA_PLATFORM = "wayland";
-    SDL_VIDEODRIVER = "wayland";
-    _JAVA_AWT_WM_NONREPARENTING = "1";
-  };
-
-  # ── Sway ────────────────────────────────────────────────────────────────────
-  # Same desktop as the workstation; the user-level config is home/linux/sway.nix.
-  programs.sway = {
-    enable = true;
-    wrapperFeatures.gtk = true;
-    extraPackages = with pkgs; [
-      swaylock
-      swayidle
-      swaybg
-      swaynotificationcenter
-      waybar
-      wofi
-      wl-clipboard
-      grim
-      slurp
-      xdg-utils
-      xwayland
-      foot
-      kanshi
-    ];
-  };
-
-  services.gnome.gnome-keyring.enable = true;
-
-  xdg.portal = {
-    enable = true;
-    wlr.enable = true;
-    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
-    config.common.default = "*";
-  };
-
-  services.greetd = {
-    enable = true;
-    settings.default_session = {
-      command = "${pkgs.tuigreet}/bin/tuigreet --time --cmd sway";
-      user = "greeter";
-    };
-  };
-
-  # ── Audio ───────────────────────────────────────────────────────────────────
-  services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    alsa.support32Bit = true;
-    pulse.enable = true;
-    jack.enable = true;
-    wireplumber.enable = true;
-  };
-  services.pulseaudio.enable = false;
-
-  # ── Bluetooth ───────────────────────────────────────────────────────────────
-  hardware.bluetooth.enable = true;
-  services.blueman.enable = true;
+  # Mesa (radeonsi / RADV) covers GL, Vulkan and VA-API for the 680M. Kept
+  # without a desktop for GPU compute and video work in containers.
+  hardware.graphics.enable = true;
 
   # ── Storage ─────────────────────────────────────────────────────────────────
   # Monthly checksum verification of the btrfs volume. (fstrim comes from
@@ -137,8 +126,8 @@
   };
 
   # ── Never sleep ─────────────────────────────────────────────────────────────
-  # Reached remotely, so it must stay up. swayidle only locks and blanks the
-  # screen; this also stops a stray `systemctl suspend` or a power-key policy.
+  # Reached remotely, so it must stay up: stops a stray `systemctl suspend`
+  # or a power-key policy.
   systemd.targets = {
     sleep.enable = false;
     suspend.enable = false;
@@ -151,8 +140,8 @@
   security.polkit.enable = true;
 
   # ── System Packages ─────────────────────────────────────────────────────────
-  # Only what must exist before Home Manager runs, plus GUI apps. CLI tools
-  # come from home/common/packages.nix.
+  # Only what must exist before Home Manager runs. CLI tools come from
+  # home/common/packages.nix.
   environment.systemPackages = with pkgs; [
     git
     vim
@@ -165,8 +154,9 @@
     unzip
     zip
     btrfs-progs
-    firefox
-    ghostty
+    # TERM=xterm-ghostty, for SSH sessions from Ghostty on the Mac. Only the
+    # terminfo, not the app.
+    ghostty.terminfo
     gcc
     gnumake
     pkg-config
@@ -205,9 +195,7 @@
     extraGroups = [
       "wheel"
       "networkmanager"
-      "audio"
-      "video"
-      "input"
+      "video" # /dev/dri render node for GPU compute
     ];
     shell = pkgs.zsh;
     # Same hash and key as hosts/workstation. Committing the hash is an open
@@ -226,12 +214,11 @@
   programs.zsh.enable = true;
 
   # ── 1Password ───────────────────────────────────────────────────────────────
-  # System install so the browser/CLI integration and polkit prompts work.
+  # The op CLI only. No desktop app: it is what raises the approval prompts,
+  # and nobody is at this box to answer them. Without the app, op signs in
+  # with `op account add` / `op signin` or a service account token, and there
+  # is no 1Password SSH agent: git uses the box's own ~/.ssh/github key.
   programs._1password.enable = true;
-  programs._1password-gui = {
-    enable = true;
-    polkitPolicyOwners = [ "donald" ];
-  };
 
   # ── Nix ─────────────────────────────────────────────────────────────────────
   nix = {

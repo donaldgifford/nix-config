@@ -1,10 +1,11 @@
 # Home Manager entry for NixOS hosts that share the Mac's modules: the same
-# home/common list as home/darwin.nix, plus the Sway desktop from home/linux.
+# home/common list as home/darwin.nix, with no desktop.
 #
-# Used by the Beelink. The workstation is still on home/linux.nix, the older
-# fork with its own copies of shell / git / ssh / tmux / mise / neovim; it
-# moves here once this entry has been proven on real hardware (INV-0007).
-{ pkgs, ... }:
+# Used by the headless Beelink. The workstation is still on home/linux.nix,
+# the older fork with its own copies of shell / git / ssh / tmux / mise /
+# neovim; when it moves here it adds the Sway modules from home/linux itself
+# (INV-0007).
+{ config, ... }:
 
 {
   imports = [
@@ -24,12 +25,8 @@
     ./common/rex.nix
     # Not ./common/temporal-oidc.nix: it stores its refresh token in the macOS
     # Keychain.
-
-    # Desktop (Linux only)
-    ./linux/sway.nix
-    ./linux/waybar.nix
-    ./linux/wofi.nix
-    ./linux/swaylock.nix
+    # No desktop: the Beelink is headless. The workstation's Sway modules are
+    # in ./linux.
   ];
 
   home.username = "donald";
@@ -38,22 +35,11 @@
 
   programs.home-manager.enable = true;
 
-  home.pointerCursor = {
-    enable = true;
-    name = "Adwaita";
-    package = pkgs.adwaita-icon-theme;
-    size = 24;
-    x11.enable = true;
-    gtk.enable = true;
-  };
-
   home.sessionVariables = {
     EDITOR = "nvim";
     VISUAL = "nvim";
     PAGER = "bat --plain";
     MANPAGER = "sh -c 'col -bx | bat -l man -p'";
-    # 1Password SSH agent — Linux path
-    SSH_AUTH_SOCK = "$HOME/.1password/agent.sock";
   };
 
   home.sessionPath = [
@@ -65,12 +51,33 @@
   # rex in ~/.local/bin and writes rex.service and rex.socket; it may rewrite
   # them, so changes go in a drop-in. --tailscale makes the server its own
   # tailnet node, separate from the system tailscaled, which is how Rex on the
-  # phone reaches this machine. The node only exists while the server runs,
-  # so rex.service is also enabled once by hand (`systemctl --user enable
-  # rex.service`) to start it at boot instead of on the first local `rex`.
-  xdg.configFile."systemd/user/rex.service.d/tailscale.conf".text = ''
-    [Service]
-    ExecStart=
-    ExecStart=%h/.local/bin/rex server run --log-format text --tailscale
-  '';
+  # phone reaches this machine. Its login is kept in ~/.local/state/rex/tsnet.
+  # The name is set here: `rex server tailscale rename` lasts only until the
+  # server restarts (the default name is `rex`).
+  #
+  # Start Rex at boot. The node only exists while the server runs, so the
+  # service is enabled, not just the socket; with linger (hosts/beelink) the
+  # user manager starts at boot without a login. These are the links
+  # `systemctl --user enable` makes, declared so a reinstall keeps them. They
+  # point at the units `rex server install` writes; until it has run they
+  # dangle and systemd ignores them. `force` replaces the links made by hand.
+  xdg.configFile =
+    let
+      unitDir = "${config.xdg.configHome}/systemd/user";
+      enable = target: unit: {
+        "systemd/user/${target}.wants/${unit}" = {
+          source = config.lib.file.mkOutOfStoreSymlink "${unitDir}/${unit}";
+          force = true;
+        };
+      };
+    in
+    {
+      "systemd/user/rex.service.d/tailscale.conf".text = ''
+        [Service]
+        ExecStart=
+        ExecStart=%h/.local/bin/rex server run --log-format text --tailscale --tailscale-hostname beelink-rex
+      '';
+    }
+    // enable "default.target" "rex.service"
+    // enable "sockets.target" "rex.socket";
 }
