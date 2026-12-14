@@ -52,6 +52,8 @@
   # them, so changes go in a drop-in. --tailscale makes the server its own
   # tailnet node, separate from the system tailscaled, which is how Rex on the
   # phone reaches this machine. Its login is kept in ~/.local/state/rex/tsnet.
+  # The name is set here: `rex server tailscale rename` lasts only until the
+  # server restarts (the default name is `rex`).
   #
   # Start Rex at boot. The node only exists while the server runs, so the
   # service is enabled, not just the socket; with linger (hosts/beelink) the
@@ -73,7 +75,7 @@
       "systemd/user/rex.service.d/tailscale.conf".text = ''
         [Service]
         ExecStart=
-        ExecStart=%h/.local/bin/rex server run --log-format text --tailscale
+        ExecStart=%h/.local/bin/rex server run --log-format text --tailscale --tailscale-hostname beelink-rex
       '';
     }
     // enable "default.target" "rex.service"
