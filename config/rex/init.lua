@@ -86,7 +86,11 @@ rex.action({
 -- be read next to the work. With no file argument `mdd` lists the Markdown
 -- files of the focused pane's repo or directory: type to filter, enter to
 -- open, ctrl+p for the list again, q to close.
-local MDD = os.getenv("HOME") .. "/.local/share/mise/shims/mdd"
+-- The mise shim, by path: Rex starts the command with the server's PATH,
+-- which has no mise tools on it ("command not found: mdd"). $HOME is left
+-- for the pane's shell to expand: this file is read on the Mac, but the
+-- split can open on another host (the Beelink), where HOME differs.
+local MDD = { "/bin/sh", "-c", 'exec "$HOME/.local/share/mise/shims/mdd"' }
 
 rex.action({
   name = "mddog_split",
@@ -102,10 +106,8 @@ rex.action({
       focus = true,
       layout = rex.layout.block({
         flavor = TERMINAL .. ".shell",
-        -- Full path to the mise shim: Rex starts the command with the
-        -- server's PATH, which has no mise tools on it ("command not
-        -- found: mdd"). lazygit above is found because it comes from Nix.
-        options = { command = { MDD }, cwd = focused_dir(ctx) },
+        -- lazygit above is found by name because it comes from Nix.
+        options = { command = MDD, cwd = focused_dir(ctx) },
       }),
     })
     if err ~= nil then error(err, 0) end
