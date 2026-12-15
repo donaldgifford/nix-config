@@ -404,6 +404,33 @@ There is no KVM, so the box has to bring its own network back:
 - Before rebooting after a change, check the switch worked while still
   connected. `sudo nixos-rebuild switch --rollback` undoes it.
 
+## 1Password (`op`)
+
+There is no 1Password app here, so nothing can approve a sign-in. `op` runs
+as a service account with read-only access to the homelab vault, and the
+shell sets `OP_SERVICE_ACCOUNT_TOKEN` from `~/.config/op/service-account-token`
+when that file exists (`home/common/shell.nix`). The token is not in the repo.
+
+From the Mac, once (the token is shown only once, so store it straight away):
+
+```bash
+token=$(op service-account create beelink --vault "<homelab vault>:read_items" --expires-in 90d --raw)
+op item create --category "API Credential" --title "Beelink service account" --vault Private "credential=$token"
+unset token
+op read "op://Private/Beelink service account/credential" \
+  | ssh beelink 'umask 077; mkdir -p ~/.config/op; cat > ~/.config/op/service-account-token'
+```
+
+Then, in a new shell on the Beelink: `op whoami` reports a service account
+and `op vault list` lists only the homelab vault.
+
+- Every process running as donald can read that vault, agents included.
+  Keep it read-only.
+- While the variable is set, `op` ignores personal sign-ins. For your own
+  vaults: `env -u OP_SERVICE_ACCOUNT_TOKEN op signin`.
+- The token expires after 90 days: repeat the steps above, then delete the
+  old service account on 1password.com.
+
 ## Day to day
 
 ```bash
