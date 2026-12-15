@@ -49,6 +49,11 @@
       # `just sbom` runs it on demand from the pinned flake input instead.
       grype
 
+      # ── Secrets (sops-nix, secrets/README.md) ───────────────────────────────
+      sops
+      age
+      ssh-to-age # host SSH key → age recipient for .sops.yaml
+
       # ── Nix tooling ─────────────────────────────────────────────────────────
       nixd
       nil

@@ -65,6 +65,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Encrypted secrets (#168). Each host decrypts its own file at activation
+    # with an age key derived from its SSH host key. See secrets/README.md.
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     lazyvim-nix = {
       url = "github:pfassina/lazyvim-nix/a88c488cfd96e1d4274d34d2e35ddbe99dbe5757";
       inputs.nixpkgs.follows = "nixpkgs-stable";
@@ -115,6 +122,7 @@
           inputs.nixos-hardware.nixosModules.common-cpu-amd-pstate
           inputs.nixos-hardware.nixosModules.common-gpu-amd
           inputs.nixos-hardware.nixosModules.common-pc-ssd
+          inputs.sops-nix.nixosModules.sops
           ./hosts/beelink/configuration.nix
 
           home-manager.nixosModules.home-manager
