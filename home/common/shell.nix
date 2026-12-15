@@ -238,6 +238,15 @@
       if [[ "$(uname)" == "Darwin" ]]; then
         alias nrs="sudo darwin-rebuild switch --flake ~/code/nix-config"
         alias nrd="darwin-rebuild build --flake ~/code/nix-config && nvd diff /run/current-system result"
+
+        # ── Wi-Fi DNS for UniFi Teleport ───────────────────────────────────
+        # Teleport pushes no resolver, and the ISP's don't answer through it.
+        # dns-teleport: home ns1/ns2 (internal names too); dns-cf: Cloudflare;
+        # dns-auto: back to whatever DHCP hands out (at home).
+        _dns_set() { networksetup -setdnsservers Wi-Fi "$@" && networksetup -getdnsservers Wi-Fi; }
+        dns-teleport() { _dns_set 10.10.10.190 10.10.10.191; }
+        dns-cf() { _dns_set 1.1.1.1 1.0.0.1; }
+        dns-auto() { _dns_set Empty; }
       else
         # No #attr: nixos-rebuild picks nixosConfigurations.<hostname>.
         alias nrs="sudo nixos-rebuild switch --flake ~/code/nix-config"
@@ -452,6 +461,10 @@
       if pkgs.stdenv.hostPlatform.isDarwin then
         {
           nrs = "sudo darwin-rebuild switch --flake ~/code/nix-config";
+          # Wi-Fi DNS for UniFi Teleport; see the zsh functions of the same names.
+          dns-teleport = "networksetup -setdnsservers Wi-Fi 10.10.10.190 10.10.10.191";
+          dns-cf = "networksetup -setdnsservers Wi-Fi 1.1.1.1 1.0.0.1";
+          dns-auto = "networksetup -setdnsservers Wi-Fi Empty";
         }
       else
         {
