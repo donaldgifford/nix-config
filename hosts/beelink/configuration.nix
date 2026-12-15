@@ -5,7 +5,7 @@
 # the disk layout, and it follows the same nixpkgs as the Mac. CPU / GPU / SSD
 # defaults come from nixos-hardware (see flake.nix).
 # Background and open items: INV-0007. Install steps: ./README.md.
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   imports = [
@@ -183,7 +183,21 @@
     nerd-fonts.jetbrains-mono
   ];
 
+  # ── Secrets (sops-nix) ──────────────────────────────────────────────────────
+  # secrets/beelink.yaml, decrypted at activation with an age key derived
+  # from this host's SSH host key (recipients: .sops.yaml). See
+  # secrets/README.md.
+  sops = {
+    defaultSopsFile = ../../secrets/beelink.yaml;
+    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    # Decrypted before users are created, for hashedPasswordFile below.
+    secrets.donald-password-hash.neededForUsers = true;
+  };
+
   # ── Users ───────────────────────────────────────────────────────────────────
+  # With mutableUsers off, a password file the host cannot decrypt leaves
+  # donald with no password (no sudo, though SSH keys still work). Check the
+  # secret decrypts on the host before switching: secrets/README.md.
   users.mutableUsers = false;
 
   # Root has no password: log in as donald and use sudo.
@@ -198,9 +212,8 @@
       "video" # /dev/dri render node for GPU compute
     ];
     shell = pkgs.zsh;
-    # Same hash and key as hosts/workstation. Committing the hash is an open
-    # item in INV-0007.
-    hashedPassword = "$6$XEP8iARuOLqjxM7f$JxYe7f2.3S78WHrMWwjwT22sDtO4wkfxXY2gegYAEBaJ1.ID5NsjvVnn6FhIehPSiylqTBpOlzAg8I3dgw./e/";
+    # The hash lives in secrets/beelink.yaml (#168), not in this file.
+    hashedPasswordFile = config.sops.secrets.donald-password-hash.path;
     # Home-RSA (RSA 4096, held in 1Password on the Mac), the homelab login
     # key from INV-0006. Not the older `donald` Ed25519 key the workstation
     # still accepts.

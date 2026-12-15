@@ -1,0 +1,17 @@
+# Who can decrypt which secrets file (sops-nix, #168). See secrets/README.md.
+#
+# Each file is encrypted to me (edit from the Mac; the private key is the
+# 1Password item "sops age key", read through SOPS_AGE_KEY_CMD) and to the
+# host that uses it (an age key derived from its SSH host key with
+# ssh-to-age). After changing recipients, run `sops updatekeys <file>`.
+keys:
+  - &donald age162lk9k56r86yddljuywdrttck8sftkpufm2gug7g4c5kzatk0a8s75v6a8
+  # ssh-to-age < /etc/ssh/ssh_host_ed25519_key.pub, SHA256:LMe43uSC5uX8ex4x5KIxqReauMWJJ5Yj2JU7HTeelUQ
+  - &beelink age1ly7h3pk7737k0ea5jafcrf287sy5sj24q20xnvsrqhpa6uhehgqsngc65q
+
+creation_rules:
+  - path_regex: ^secrets/beelink\.yaml$
+    key_groups:
+      - age:
+          - *donald
+          - *beelink
