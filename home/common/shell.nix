@@ -252,6 +252,15 @@
         alias nrs="sudo nixos-rebuild switch --flake ~/code/nix-config"
         alias nrt="sudo nixos-rebuild test --flake ~/code/nix-config"
         alias nrd="nixos-rebuild build --flake ~/code/nix-config && nvd diff /run/current-system result"
+
+        # ── 1Password service account ──────────────────────────────────────
+        # The Beelink has no 1Password app, so `op` runs as a service account
+        # with read-only access to the homelab vault. The token is a file
+        # outside the repo (hosts/beelink/README.md); without it this is a
+        # no-op. While set, op ignores personal sign-ins: unset it for those.
+        if [[ -r ~/.config/op/service-account-token ]]; then
+          export OP_SERVICE_ACCOUNT_TOKEN="$(<~/.config/op/service-account-token)"
+        fi
       fi
       alias nfu="nix flake update ~/code/nix-config"
 
@@ -446,6 +455,13 @@
     # 1Password SSH agent on the Mac. The Linux host has no 1Password app.
     + lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
       $env.SSH_AUTH_SOCK = ($env.HOME + "/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock")
+    ''
+    # 1Password service account on Linux; see the zsh block of the same name.
+    + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+      let op_token = ($env.HOME | path join ".config" "op" "service-account-token")
+      if ($op_token | path exists) {
+        $env.OP_SERVICE_ACCOUNT_TOKEN = (open --raw $op_token | str trim)
+      }
     '';
 
     shellAliases = {
