@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-Multi-platform Nix flake managing macOS (nix-darwin, `donald-mbp`) and NixOS (workstation) from a single `flake.nix`. Uses Home Manager as a module (not standalone) on both platforms.
+Multi-platform Nix flake managing macOS (nix-darwin, `donald-mbp`) and two NixOS hosts (workstation, beelink) from a single `flake.nix`. All three follow the same nixpkgs-unstable and home-manager. Uses Home Manager as a module (not standalone) on both platforms.
 
 ## Build Commands
 
@@ -16,8 +16,8 @@ Raw commands:
 # macOS — apply system + home-manager changes
 sudo darwin-rebuild switch --flake ~/code/nix-config
 
-# NixOS — apply system + home-manager changes
-sudo nixos-rebuild switch --flake ~/code/nix-config#workstation
+# NixOS — apply system + home-manager changes (picks the config named after the hostname)
+sudo nixos-rebuild switch --flake ~/code/nix-config
 
 # Update all flake inputs
 nix flake update
@@ -38,19 +38,18 @@ deadnix .          # find unused nix code
 
 ## Architecture
 
-**`flake.nix`** — Entry point. Defines two configurations:
+**`flake.nix`** — Entry point. Defines three configurations:
 - `darwinConfigurations."donald-mbp"` (aarch64-darwin) — uses `hosts/macbook/darwin.nix` + `home/darwin.nix`
-- `nixosConfigurations.workstation` (x86_64-linux) — uses `hosts/workstation/configuration.nix` + `home/linux.nix`
+- `nixosConfigurations.workstation` (x86_64-linux, Nvidia + Sway desktop) — uses `hosts/workstation/configuration.nix` + `home/nixos.nix` + `home/hosts/workstation.nix`
+- `nixosConfigurations.beelink` (x86_64-linux, Beelink EQR6, headless) — uses `hosts/beelink/configuration.nix` + `home/nixos.nix` + `home/hosts/beelink.nix`. Disk layout via disko. Install guide: `hosts/beelink/README.md`. See INV-0007.
 
-- `nixosConfigurations.beelink` (x86_64-linux, Beelink EQR6) — uses `hosts/beelink/configuration.nix` + `home/nixos.nix`. Tracks the Mac's nixpkgs, shares `home/common`, disk layout via disko. Install guide: `hosts/beelink/README.md`. See INV-0007.
+`home/nixos.nix` is the shared Linux Home Manager entry (the `home/common` list). Per-host additions and `home.stateVersion` live in `home/hosts/<host>.nix`. Secrets (password hashes) are sops-nix: `secrets/`, `.sops.yaml`, `secrets/README.md`.
 
-The workstation's `home/linux.nix` does **not** import `home/common`; it is an older fork. `home/nixos.nix` (Beelink) is the converged Linux entry.
-
-**`home/common/`** — Shared Home Manager modules imported by both `home/darwin.nix` and `home/linux.nix`:
+**`home/common/`** — Shared Home Manager modules imported by both `home/darwin.nix` and `home/nixos.nix`:
 - `configs.nix` — symlinks from `config/` dir into `~/.config` via `mkOutOfStoreSymlink`
 - `shell.nix`, `git.nix`, `ssh.nix`, `neovim.nix`, `tmux.nix`, `mise.nix`, `packages.nix`, `claude.nix`, `fonts.nix`
 
-**`home/linux/`** — Linux-only modules (sway, waybar, wofi, swaylock).
+**`home/linux/`** — The Sway desktop modules (sway, waybar, wofi, swaylock), imported by `home/hosts/workstation.nix`.
 
 **`config/`** — Raw dotfiles (nvim, ghostty, starship, lazygit, yazi, bat, btop, sesh, eza, etc.) symlinked into `~/.config` by `home/common/configs.nix`. Edit these directly — they are not managed by Nix expressions.
 
@@ -73,4 +72,4 @@ The workstation's `home/linux.nix` does **not** import `home/common`; it is an o
 1. **Nix package**: Add to `home/common/packages.nix` (or platform-specific section).
 2. **Config files**: Place in `config/<tool>/`, add symlink entry in `home/common/configs.nix`.
 3. **Homebrew cask** (macOS GUI app): Add to `hosts/macbook/darwin.nix` under `homebrew.casks`.
-4. **New Home Manager module**: Create `home/common/<name>.nix`, import it from both `home/darwin.nix` and `home/linux.nix`.
+4. **New Home Manager module**: Create `home/common/<name>.nix`, import it from both `home/darwin.nix` and `home/nixos.nix`.

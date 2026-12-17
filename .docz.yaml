@@ -56,19 +56,6 @@ types:
       - Cancelled
     status_field: "status"
 
-  plan:
-    enabled: true
-    dir: plan
-    template: ""
-    id_prefix: "PLAN"
-    id_width: 4
-    statuses:
-      - Draft
-      - In Progress
-      - Completed
-      - Cancelled
-    status_field: "status"
-
   investigation:
     enabled: true
     dir: investigation
@@ -82,6 +69,11 @@ types:
       - Inconclusive
       - Abandoned
     status_field: "status"
+
+  # Built in since docz v2, off by default. The short form takes the rest
+  # from docz's defaults.
+  runbook:
+    enabled: true
 
 index:
   auto_update: true

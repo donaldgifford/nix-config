@@ -452,7 +452,7 @@
         ($env.HOME + "/go/bin")
       ])
     ''
-    # 1Password SSH agent on the Mac. The Linux host has no 1Password app.
+    # 1Password SSH agent on the Mac. The Linux hosts use key files.
     + lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
       $env.SSH_AUTH_SOCK = ($env.HOME + "/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock")
     ''
