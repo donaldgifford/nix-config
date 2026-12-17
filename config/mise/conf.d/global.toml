@@ -142,15 +142,15 @@ yarn = "4.13.0"
 # renovate: datasource=npm depName=fleetctl
 "npm:fleetctl" = "4.83.0"
 # renovate: datasource=npm depName=pnpm
-"pnpm" = "10.33.2"
+"pnpm" = "10.34.5"
 
 # ── donaldgifford ─────────────────────────────────────────────────────────────
 # renovate: datasource=github-releases depName=donaldgifford/forge
 "github:donaldgifford/forge" = "0.8.1"
 # renovate: datasource=github-releases depName=donaldgifford/docz
-"github:donaldgifford/docz" = "2.6.1"
+"github:donaldgifford/docz" = "2.8.1"
 # renovate: datasource=github-releases depName=donaldgifford/docz
-docz-review = { version = "2.6.1", asset_pattern = "docz-review_{{ os(macos=\"darwin\") }}_{{ arch(x64=\"amd64\") }}", bin = "docz-review" }
+docz-review = { version = "2.8.1", asset_pattern = "docz-review_{{ os(macos=\"darwin\") }}_{{ arch(x64=\"amd64\") }}", bin = "docz-review" }
 
 # renovate: datasource=github-releases depName=donaldgifford/makefmt
 "github:donaldgifford/makefmt" = "0.0.3"
