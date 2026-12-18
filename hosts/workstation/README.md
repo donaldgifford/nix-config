@@ -77,10 +77,14 @@ new host key: enroll the new one as in `secrets/README.md` before switching.
    theme warm-burnout-dark
    ```
 
-6. Make it stick, then install the mise tools:
+6. Make it stick, then install the mise tools. mise reads the private aqua
+   registry with `gh`'s login token on Linux (`home/common/mise.nix`), so log
+   `gh` in first; without it every `aqua:` tool fails with a 404 for
+   `donaldgifford/Aqua-Registry`.
 
    ```bash
    nrs
+   gh auth login   # GitHub.com, SSH, skip the key upload, web browser
    mise install
    ```
 
