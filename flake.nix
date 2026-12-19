@@ -4,8 +4,6 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
-
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -14,11 +12,6 @@
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    home-manager-stable = {
-      url = "github:nix-community/home-manager/release-26.05";
-      inputs.nixpkgs.follows = "nixpkgs-stable";
     };
 
     _1password-shell-plugins = {
@@ -71,38 +64,38 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    lazyvim-nix = {
-      url = "github:pfassina/lazyvim-nix/a88c488cfd96e1d4274d34d2e35ddbe99dbe5757";
-      inputs.nixpkgs.follows = "nixpkgs-stable";
-    };
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      nixpkgs-stable,
       nix-darwin,
       home-manager,
-      home-manager-stable,
       ...
     }@inputs:
     {
 
       # ── NixOS (workstation) ─────────────────────────────────────────────────
-      nixosConfigurations.workstation = nixpkgs-stable.lib.nixosSystem {
+      # Nvidia + Sway desktop. Same nixpkgs / home-manager as the Mac and the
+      # Beelink, and the shared Linux home (home/nixos.nix) plus its desktop
+      # (home/hosts/workstation.nix).
+      nixosConfigurations.workstation = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = { inherit inputs; };
         modules = [
+          inputs.sops-nix.nixosModules.sops
           ./hosts/workstation/configuration.nix
           ./hosts/workstation/hardware-configuration.nix
 
-          home-manager-stable.nixosModules.home-manager
+          home-manager.nixosModules.home-manager
           {
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
-            home-manager.users.donald = import ./home/linux.nix;
+            home-manager.users.donald.imports = [
+              ./home/nixos.nix
+              ./home/hosts/workstation.nix
+            ];
             home-manager.backupFileExtension = "bak";
             home-manager.extraSpecialArgs = { inherit inputs; };
           }
@@ -110,9 +103,9 @@
       };
 
       # ── NixOS (beelink) ─────────────────────────────────────────────────────
-      # Beelink EQR6 mini PC. Unlike the workstation it tracks the same
-      # nixpkgs / home-manager as the Mac and uses the shared home/common
-      # modules (home/nixos.nix). See INV-0007 and hosts/beelink/README.md.
+      # Beelink EQR6 mini PC, a headless remote dev box: the shared Linux home
+      # (home/nixos.nix) plus home/hosts/beelink.nix. See INV-0007 and
+      # hosts/beelink/README.md.
       nixosConfigurations.beelink = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = { inherit inputs; };
@@ -129,7 +122,10 @@
           {
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
-            home-manager.users.donald = import ./home/nixos.nix;
+            home-manager.users.donald.imports = [
+              ./home/nixos.nix
+              ./home/hosts/beelink.nix
+            ];
             home-manager.backupFileExtension = "bak";
             home-manager.extraSpecialArgs = { inherit inputs; };
           }

@@ -6,8 +6,8 @@
 }:
 
 let
-  # 1Password SSH agent, Mac only. The Linux host (the headless Beelink) has
-  # no 1Password app, so no agent: it uses key files such as ~/.ssh/github.
+  # 1Password SSH agent, Mac only. The Linux hosts use key files such as
+  # ~/.ssh/github, so nothing waits on a 1Password approval.
   agentSocket = "\"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock\"";
 
   # Keys offered to the homelab hosts, new one first. "Home-RSA" (RSA 4096)
@@ -58,8 +58,7 @@ in
     # per-host key mappings take precedence over our own blocks.
     includes = [ "~/.ssh/1Password/config" ];
     # `settings` (replaces the deprecated matchBlocks) uses upstream OpenSSH
-    # directive names. NOTE: home/linux/ssh.nix must stay on matchBlocks —
-    # the workstation's home-manager-stable (25.11) has no `settings` option.
+    # directive names.
     settings = {
       "*" = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin { IdentityAgent = agentSocket; } // {
         # Without this, ssh tries every key in the 1P agent per connection
@@ -174,7 +173,7 @@ in
 
       # ── GitHub ──────────────────────────────────────────────────────────────
       # macOS: the 1Password key. Linux: a key file generated on the machine
-      # (no 1Password app there); see localGithubKey in git.nix.
+      # (no 1Password agent there); see localGithubKey in git.nix.
       "github.com" = {
         User = "git";
         IdentityFile =

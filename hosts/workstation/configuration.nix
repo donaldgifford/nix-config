@@ -195,10 +195,13 @@
   boot.supportedFilesystems = [ "btrfs" ];
 
   # ── SSH ────────────────────────────────────────────────────────────────────
+  # Key-only, no root login, as on the Beelink (#168, INV-0006).
   services.openssh = {
     enable = true;
     settings = {
-      PasswordAuthentication = true;
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
     };
   };
 
@@ -259,12 +262,25 @@
     nerd-fonts.jetbrains-mono
   ];
 
-  # ── User Account ──────────────────────────────────────────────────────────────
-  users.mutableUsers = false; # passwords are managed declaratively
-
-  users.users.root = {
-    hashedPassword = "$6$qzW7FquWrsvSdA2z$YWEjmYpsXk0/oWVjHcSm.nJbuUCE3s9Gj6Vj6yg.xvPRGmfWalH7.JDEkyyRcllR9dAXuw0RSQCVlJWMxMUp//";
+  # ── Secrets (sops-nix) ──────────────────────────────────────────────────────
+  # secrets/workstation.yaml, decrypted at activation with an age key derived
+  # from this host's SSH host key (recipients: .sops.yaml). See
+  # secrets/README.md.
+  sops = {
+    defaultSopsFile = ../../secrets/workstation.yaml;
+    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    # Decrypted before users are created, for hashedPasswordFile below.
+    secrets.donald-password-hash.neededForUsers = true;
   };
+
+  # ── User Account ──────────────────────────────────────────────────────────────
+  # With mutableUsers off, a password file the host cannot decrypt leaves
+  # donald with no password (no sudo, no console login; SSH keys still
+  # work). Check the secret decrypts on the host first: secrets/README.md.
+  users.mutableUsers = false;
+
+  # Root has no password: log in as donald and use sudo.
+  users.users.root.hashedPassword = "!";
 
   users.users.donald = {
     isNormalUser = true;
@@ -278,13 +294,22 @@
       "docker" # if using Docker
     ];
     shell = pkgs.zsh; # or bash, fish
-    hashedPassword = "$6$XEP8iARuOLqjxM7f$JxYe7f2.3S78WHrMWwjwT22sDtO4wkfxXY2gegYAEBaJ1.ID5NsjvVnn6FhIehPSiylqTBpOlzAg8I3dgw./e/";
+    # The hash lives in secrets/workstation.yaml (#168), not in this file.
+    hashedPasswordFile = config.sops.secrets.donald-password-hash.path;
     openssh.authorizedKeys.keys = [
+      # Home-RSA (RSA 4096, in 1Password on the Mac), the homelab login key
+      # from INV-0006, as on the Beelink.
+      "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQC+1rrytuxC/MXh12LYgjCaOA+bD3Xm4tr2QEo9KnQ75AdfnovDafms1Zh+l+rhmS4neuJjt2uaqqXnm/X87nRKlqmiF0q8JEGtgbHEOhACtH7bFGDEmcK0fsdm+s3wtzTShMWpMW1Ilx0YY5Ng0GyVCODFmIO9GiaGshceoDKOlA5LvXjym8xQLoCMDAfRrmQnhVc4qfg2gFWiOktgXKDS7g749BFAZOM0+568l6gc3uEdv/quVa/AX5KHaH45DrY7kMm5z75xv57EVuuDYxtv8j01sjWWlfKxhrWVEuvDIFXU84Gizh4N1LRwfPHbOteWk1fFgOBkF0/6c1DhzkyZswWG6EKvNX0XOrFPVS9LOu6i/rBVI4rS6G2IBJGrY0zuRThzgGQUYvjHMAYSe1wDbkPmAO3PVVBBt2bIDMXH1y9ytzMOk6gRialVsgVUizFnzh/C5mcpgDQ9V8utAPv9rJU2mv5rLEIo5w0dR6hhxZx7czyccxHwvhjy50+KAuO4xuHkSB+BgC7QodsEguLToqKsU5X2BWYbA+IPUTrPVxlhCtTc5wTiPdn0ssnyLx36tn8fAhFjA+x/wMQVg3W+HJIf/EcisoksPg27IToU3Qtt52uCJBuZl6h6/IigFJS0oH1xmaIynAvOdF0Z0tF6wj9rmGYr+0iwJ5XRB5NC9w== Home-RSA"
+      # The older `donald` Ed25519 key, until INV-0006 retires it.
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINOeDUZ8unhW85b8Cu1zmEDp5CNeg0oYpvRpK1eMYQvd donald"
     ];
-
   };
-  programs.zsh.enable = true;
+  programs.zsh = {
+    enable = true;
+    # Off: /etc/zshrc would export the GNU default LS_COLORS, which overrides
+    # eza's theme. Matches the Mac and the Beelink.
+    enableLsColors = false;
+  };
 
   # ── Nix Settings ─────────────────────────────────────────────────────────────
   nix = {

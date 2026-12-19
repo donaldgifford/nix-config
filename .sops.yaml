@@ -8,6 +8,8 @@ keys:
   - &donald age162lk9k56r86yddljuywdrttck8sftkpufm2gug7g4c5kzatk0a8s75v6a8
   # ssh-to-age < /etc/ssh/ssh_host_ed25519_key.pub, SHA256:LMe43uSC5uX8ex4x5KIxqReauMWJJ5Yj2JU7HTeelUQ
   - &beelink age1ly7h3pk7737k0ea5jafcrf287sy5sj24q20xnvsrqhpa6uhehgqsngc65q
+  # ssh-to-age < /etc/ssh/ssh_host_ed25519_key.pub, SHA256:ipsv82eiJ/RmBYW/1usOtO1naM7Z9plJnoHVleXE87k
+  - &workstation age1g2anxsujlmtxxvtaz3yatfwuh8j682lle2cgs43duujf2fp9fqkqg6zcyt
 
 creation_rules:
   - path_regex: ^secrets/beelink\.yaml$
@@ -15,3 +17,8 @@ creation_rules:
       - age:
           - *donald
           - *beelink
+  - path_regex: ^secrets/workstation\.yaml$
+    key_groups:
+      - age:
+          - *donald
+          - *workstation

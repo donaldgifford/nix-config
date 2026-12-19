@@ -8,6 +8,7 @@ in plain form.
 | File | Host | Holds |
 | --- | --- | --- |
 | `beelink.yaml` | beelink | `donald-password-hash` (`hashedPasswordFile`) |
+| `workstation.yaml` | workstation | `donald-password-hash` (`hashedPasswordFile`) |
 
 ## Keys
 
