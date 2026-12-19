@@ -54,8 +54,10 @@
   # (hosts/common/headless.nix) the user manager starts at boot without a
   # login. These are the links
   # `systemctl --user enable` makes, declared so a reinstall keeps them. They
-  # point at the units `rex server install` writes; until it has run they
-  # dangle and systemd ignores them. `force` replaces the links made by hand.
+  # point at the units `rex server install` writes, so run that before the
+  # first switch on a new host: while they dangle, Home Manager's systemd
+  # step fails ("Failed to load unit file .../rex.socket") and the switch
+  # with it. `force` replaces the links made by hand.
   xdg.configFile =
     let
       unitDir = "${config.xdg.configHome}/systemd/user";

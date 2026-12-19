@@ -21,18 +21,25 @@ new host key: enroll the new one as in `secrets/README.md` before switching.
 Do it at the keyboard: the switch stops greetd (ending the Sway session) and
 changes NetworkManager's settings, which can drop the WiFi for a moment.
 
-The Mac's `ssh.nix` maps `workstation` and `10.10.10.14` to Home-RSA; until
-the Mac has run `nrs` with that, add `-i ~/.ssh/home-rsa.pub` to the `ssh`
-commands below. `rex server install` needs the mapping.
+The Mac's `ssh.nix` maps `workstation` and `10.10.10.14` to Home-RSA, and
+`rex server install` relies on that mapping (it has no key option). Switch
+the Mac to a checkout with it first.
 
-1. From the Mac, before the switch, check the checkout and build it there
-   (no sudo):
+1. **Rex, before the switch.** `home/nixos.nix` links Rex's units into
+   `default.target` and `sockets.target`; until `rex server install` has
+   written them, Home Manager's activation fails. From the Mac:
+
+   ```bash
+   rex server install ssh://donald@10.10.10.14 --label workstation --channel preview
+   ```
+
+2. From the Mac, check the checkout and build it there (no sudo):
 
    ```bash
    ssh 10.10.10.14 'cd ~/code/nix-config && git pull && nixos-rebuild build --flake .'
    ```
 
-2. At the workstation, go to a text console (Ctrl+Alt+F2), log in, and keep a
+3. At the workstation, go to a text console (Ctrl+Alt+F2), log in, and keep a
    root shell open on another (Ctrl+Alt+F3, `sudo -i`). Then, from the first:
 
    ```bash
@@ -41,19 +48,19 @@ commands below. `rex server install` needs the mapping.
    ```
 
    Sway goes away; the console stays. Check `ssh 10.10.10.14 true` from the
-   Mac and `sudo -v` on the box. If anything is wrong:
-   `nixos-rebuild switch --rollback` from the root shell.
+   Mac, `sudo -v` on the box, and `systemctl --failed` (empty). If anything
+   is wrong: `nixos-rebuild switch --rollback` from the root shell.
 
-3. Make it stick: `nrs`.
+4. Make it stick: `nrs`.
 
 ## After the switch
 
 These are the Beelink's first-boot steps (`hosts/beelink/README.md`), with
 the workstation's names.
 
-1. **gh.** Its token was in the GNOME keyring, which is gone. Log in again,
-   keeping the token in a file so it works over SSH (mise reads it for the
-   private aqua registry):
+1. **gh.** If its token was in the GNOME keyring (now gone),
+   `gh auth token` fails: log in again, keeping the token in a file so it
+   works over SSH (mise reads it for the private aqua registry):
 
    ```bash
    gh auth login --insecure-storage
@@ -63,17 +70,10 @@ the workstation's names.
    Then from the Mac: `ssh workstation true && echo ok`. Turn off key expiry
    for the node in the Tailscale admin console.
 
-3. **Rex**, from the Mac over the LAN address:
-
-   ```bash
-   rex server install ssh://donald@10.10.10.14 --label workstation --channel preview
-   ```
-
-   Then on the workstation:
+3. **Rex on the tailnet.** On the workstation:
 
    ```bash
    systemctl --user daemon-reload
-   systemctl --user enable rex.service
    systemctl --user restart rex.service
    rex server status            # Tailscale sign-in link the first time
    ```
