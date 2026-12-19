@@ -77,9 +77,9 @@
     {
 
       # ── NixOS (workstation) ─────────────────────────────────────────────────
-      # Nvidia + Sway desktop. Same nixpkgs / home-manager as the Mac and the
-      # Beelink, and the shared Linux home (home/nixos.nix) plus its desktop
-      # (home/hosts/workstation.nix).
+      # Nvidia, headless like the Beelink (hosts/common/headless.nix). Same
+      # nixpkgs / home-manager as the Mac and the Beelink, and the shared Linux
+      # home (home/nixos.nix) plus home/hosts/workstation.nix.
       nixosConfigurations.workstation = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = { inherit inputs; };

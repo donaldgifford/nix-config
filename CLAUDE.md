@@ -40,7 +40,7 @@ deadnix .          # find unused nix code
 
 **`flake.nix`** — Entry point. Defines three configurations:
 - `darwinConfigurations."donald-mbp"` (aarch64-darwin) — uses `hosts/macbook/darwin.nix` + `home/darwin.nix`
-- `nixosConfigurations.workstation` (x86_64-linux, Nvidia + Sway desktop) — uses `hosts/workstation/configuration.nix` + `home/nixos.nix` + `home/hosts/workstation.nix`
+- `nixosConfigurations.workstation` (x86_64-linux, Nvidia, headless) — uses `hosts/workstation/configuration.nix` + `home/nixos.nix` + `home/hosts/workstation.nix`
 - `nixosConfigurations.beelink` (x86_64-linux, Beelink EQR6, headless) — uses `hosts/beelink/configuration.nix` + `home/nixos.nix` + `home/hosts/beelink.nix`. Disk layout via disko. Install guide: `hosts/beelink/README.md`. See INV-0007.
 
 `home/nixos.nix` is the shared Linux Home Manager entry (the `home/common` list). Per-host additions and `home.stateVersion` live in `home/hosts/<host>.nix`. Secrets (password hashes) are sops-nix: `secrets/`, `.sops.yaml`, `secrets/README.md`.
@@ -49,13 +49,15 @@ deadnix .          # find unused nix code
 - `configs.nix` — symlinks from `config/` dir into `~/.config` via `mkOutOfStoreSymlink`
 - `shell.nix`, `git.nix`, `ssh.nix`, `neovim.nix`, `tmux.nix`, `mise.nix`, `packages.nix`, `claude.nix`, `fonts.nix`
 
-**`home/linux/`** — The Sway desktop modules (sway, waybar, wofi, swaylock), imported by `home/hosts/workstation.nix`.
+**`home/linux/`** — The old Sway desktop modules (sway, waybar, wofi, swaylock). Not imported by any host; kept for a possible remote desktop on the workstation.
 
 **`config/`** — Raw dotfiles (nvim, ghostty, starship, lazygit, yazi, bat, btop, sesh, eza, etc.) symlinked into `~/.config` by `home/common/configs.nix`. Edit these directly — they are not managed by Nix expressions.
 
 **`hosts/macbook/darwin.nix`** — macOS system config: Homebrew casks/brews/masApps, system defaults, keyboard remapping. Homebrew `cleanup = "zap"` removes anything not declared.
 
-**`hosts/workstation/`** — NixOS system config with Nvidia (open kernel module), Sway/Wayland, greetd.
+**`hosts/workstation/`** — NixOS system config: Nvidia (open kernel module), headless.
+
+**`hosts/common/headless.nix`** — server setup shared by both NixOS hosts: key-only SSH, Tailscale, network watchdog, rootless Docker, no sleep, linger, `op` CLI only.
 
 **`backup/`** — Historical config iterations. Not used by the active flake.
 

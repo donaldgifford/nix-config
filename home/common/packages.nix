@@ -97,7 +97,7 @@
     ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       # ── Linux-only ──────────────────────────────────────────────────────────
       # The Beelink and the workstation. op comes from programs._1password in
-      # each host config. Desktop tools are in home/hosts/workstation.nix.
+      # hosts/common/headless.nix.
 
       # kubectl plugins from nixpkgs instead of krew, which the Mac still uses
       # (ctx, ns, cnpg, validate). kubectx ships `kubectx` / `kubens`, not

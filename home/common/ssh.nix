@@ -147,11 +147,20 @@ in
         IdentityFile = homelabKeys;
       };
 
-      # ── NixOS Workstation ───────────────────────────────────────────────────
-      "nixos" = {
-        Hostname = "10.10.10.14";
+      # ── Workstation (dev box) ───────────────────────────────────────────────
+      # Like the Beelink: Tailscale with MagicDNS, Home-RSA only
+      # (hosts/workstation/configuration.nix).
+      "workstation" = {
+        Hostname = "workstation";
         User = "donald";
-        IdentityFile = "~/.ssh/donald.pub";
+        IdentityFile = "~/.ssh/home-rsa.pub";
+      };
+
+      # Its LAN address, for when the Mac's Tailscale is off. A DHCP lease:
+      # reserve it in UniFi or update this if it changes.
+      "10.10.10.14" = {
+        User = "donald";
+        IdentityFile = "~/.ssh/home-rsa.pub";
       };
 
       # ── Beelink (dev box) ───────────────────────────────────────────────────

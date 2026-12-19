@@ -39,8 +39,10 @@
     # 1Password SSH agent — macOS path
     SSH_AUTH_SOCK = "$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock";
     # sops reads my age key from 1Password when it needs it (Touch ID); no
-    # key file on disk. See secrets/README.md.
-    SOPS_AGE_KEY_CMD = ''op read "op://Private/sops age key/password"'';
+    # key file on disk. See secrets/README.md. Single quotes inside: Home
+    # Manager writes this as export VAR="...", so a double quote would end
+    # the string and break the rest of hm-session-vars.sh (PATH included).
+    SOPS_AGE_KEY_CMD = "op read 'op://Private/sops age key/password'";
     # set to 0 to try remote env
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "0";
   };
