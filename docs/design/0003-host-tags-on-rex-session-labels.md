@@ -81,8 +81,9 @@ host. See [INV-0008](../investigation/0008-survey-rex-addons-for-agent-tooling-i
   session other than the script's own.
 - `home/nixos.nix` declares the user service `rex-host-tag`. It runs
   `rex do <script> tag=<tag> --all`, restarts on exit, and is tied to
-  `rex.service` (`After`, `PartOf`, `WantedBy`). The script is read from the
-  Nix store, so a switch updates it.
+  `rex.service` (`After`, `PartOf`) and wanted by both `default.target` and
+  `rex.service`. The script is read from the Nix store, so a switch updates
+  it.
 - The tag comes from a map of host name to tag in the same file: `beelink`
   to `bee`, `workstation` to `ws`. A host missing from the map fails the
   build.
@@ -112,22 +113,30 @@ Done on 2026-12-20: the script run from the Mac against both hosts, and run
 on the Beelink as a transient systemd user unit. Existing, new and renamed
 sessions were tagged, and the Mac and the phone showed the tags.
 
-Still to do on each host after a switch to this branch:
+Also done on 2026-12-20, after a switch to this branch on each host:
 
-1. `systemctl --user status rex-host-tag` shows it running.
-2. A new session gets the tag.
-3. The tag comes back after `systemctl --user restart rex`.
-4. An agent that renames its own session keeps the tag.
+- The workstation started the unit for the first time on the switch, with
+  nothing started by hand, and tagged a session an agent had named
+  (`ws · backstage-api-standards-inv`).
+- The Beelink restarted the unit on the switch that changed it.
+
+The first version of the unit was wanted only by `rex.service`. On the
+Beelink, where Rex was already running, it was enabled and never started.
+Adding `default.target` fixed that.
+
+Still to see on each host:
+
+1. The service comes back after `systemctl --user restart rex`.
+2. An agent that renames its own session mid-task keeps the tag.
 
 <!--docz:testing:end-->
 
 <!--docz:rollout:start-->
 ## Migration / Rollout Plan
 
-1. Switch the Beelink to the branch, then stop the transient unit
-   `rex-host-tag-test` left from the test.
-2. Switch the workstation.
-3. Merge.
+1. Switch the Beelink to the branch. Done.
+2. Switch the workstation. Done.
+3. Merge, then put both hosts back on `main`.
 
 To back out, remove the service and rename the sessions; the tags do not go
 away by themselves.
