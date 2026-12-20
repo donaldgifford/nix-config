@@ -77,4 +77,32 @@
     }
     // enable "default.target" "rex.service"
     // enable "sockets.target" "rex.socket";
+
+  # ── Host tag on session labels (INV-0008) ──────────────────────────────────
+  # The Mac's Activity list shows sessions from every host in one list and
+  # doesn't say which host a row is on. This keeps a short tag in front of
+  # every session label on this server ("bee · fix-login"), including ones an
+  # agent renames later. Rex sends events only to a running `rex do`, not to
+  # init.lua, so the script runs as a service beside the server.
+  systemd.user.services.rex-host-tag =
+    let
+      tags = {
+        beelink = "bee";
+        workstation = "ws";
+      };
+      tag = tags.${osConfig.networking.hostName};
+    in
+    {
+      Unit = {
+        Description = "Prefix Rex session labels with this host's tag";
+        After = [ "rex.service" ];
+        PartOf = [ "rex.service" ];
+      };
+      Service = {
+        ExecStart = "%h/.local/bin/rex do ${../config/rex/host-tag.lua} tag=${tag} --all";
+        Restart = "always";
+        RestartSec = 5;
+      };
+      Install.WantedBy = [ "rex.service" ];
+    };
 }
