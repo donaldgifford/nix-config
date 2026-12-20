@@ -228,7 +228,9 @@
         "Workspace.tabStyle" = "vertical";
         "Workspace.sidebarPosition" = "left";
         "Workspace.sidebarCollapsed" = false;
-        "Workspace.sidebarShowsActivity" = false;
+        # Activity: the sidebar lists tabs whose programs report a status
+        # (agents, via OSC 7501), most urgent first. cmd+. toggles it.
+        "Workspace.sidebarShowsActivity" = true;
         "Workspace.paneDensity" = "compact";
         "Workspace.showsActivePaneBorder" = true;
         # Named terminal colour, drawn from the theme: yellow is warm burnout's amber.
@@ -244,6 +246,16 @@
         "Workspace.shellIconTheme" = "default";
         "Workspace.focusFollowsMouse" = true;
         "Workspace.activityGrouping" = "priority";
+
+        # Notifications > Program Activity (INV-0008): how Rex signals an
+        # agent that waits, fails or finishes. The per-state choices
+        # (which of these each state uses, and its sound) live in
+        # Workspace.programActivityStatusPreferences, a JSON data blob that
+        # can't be written from here, so set those in Settings.
+        "Workspace.showsProgramStatusInTabs" = true;
+        "Workspace.showsProgramActivityNotifications" = true;
+        "Workspace.showsProgramActivityDockBadge" = true;
+        "Workspace.playsProgramActivitySounds" = true;
 
         # Terminal
         "Workspace.terminalFontName" = "BerkeleyMono Nerd Font";
