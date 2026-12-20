@@ -103,6 +103,13 @@
         Restart = "always";
         RestartSec = 5;
       };
-      Install.WantedBy = [ "rex.service" ];
+      # default.target as well as rex.service: a unit wanted only by
+      # rex.service starts when Rex next starts, which on a host where Rex
+      # is already running is never. default.target has Home Manager start
+      # it on the switch that adds it, and at boot.
+      Install.WantedBy = [
+        "default.target"
+        "rex.service"
+      ];
     };
 }
