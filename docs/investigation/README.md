@@ -21,6 +21,8 @@ Design docs, plans, and implementation docs can reference investigations by ID
 | INV-0005 | Compare mr boxington and kache for Rust build caching | In Progress | 2026-11-29 | Donald Gifford | [0005-compare-mr-boxington-and-kache-for-rust-build-caching.md](0005-compare-mr-boxington-and-kache-for-rust-build-caching.md) |
 | INV-0006 | Post-quantum readiness of SSH and git signing in this setup | In Progress | 2026-12-03 | Donald Gifford | [0006-post-quantum-readiness-of-ssh-and-git-signing-in-this-setup.md](0006-post-quantum-readiness-of-ssh-and-git-signing-in-this-setup.md) |
 | INV-0007 | Use the Beelink EQR6 to bring the Linux side level with the Mac | In Progress | 2026-12-08 | Donald Gifford | [0007-use-the-beelink-eqr6-to-bring-the-linux-side-level-with-the-mac.md](0007-use-the-beelink-eqr6-to-bring-the-linux-side-level-with-the-mac.md) |
+| INV-0008 | Survey Rex addons for agent tooling ideas | Open | 2026-12-20 | Donald Gifford | [0008-survey-rex-addons-for-agent-tooling-ideas.md](0008-survey-rex-addons-for-agent-tooling-ideas.md) |
+| INV-0009 | Move the NixOS hosts to the official Rex flake and home-manager module | Open | 2026-12-20 | Donald Gifford | [0009-move-the-nixos-hosts-to-the-official-rex-flake-and-home-manager.md](0009-move-the-nixos-hosts-to-the-official-rex-flake-and-home-manager.md) |
 <!-- markdownlint-restore -->
 <!-- END DOCZ AUTO-GENERATED -->
 <!-- BEGIN DOCZ AUTO-GENERATED -->

@@ -36,5 +36,8 @@ docz create design "Your Design Title"
 | --- | --- | --- | --- | --- | --- |
 | DESIGN-0001 | Claude Code Skills for Nix Config Management | Draft | 2026-04-11 | Donald Gifford | [0001-claude-code-skills-for-nix-config-management.md](0001-claude-code-skills-for-nix-config-management.md) |
 | DESIGN-0002 | CI status segment for starship and the Claude Code status line | Draft | 2026-10-21 | Donald Gifford | [0002-ci-status-segment-for-starship-and-the-claude-code-status-line.md](0002-ci-status-segment-for-starship-and-the-claude-code-status-line.md) |
+| DESIGN-0003 | Host tags on Rex session labels | Draft | 2026-12-20 | Donald Gifford | [0003-host-tags-on-rex-session-labels.md](0003-host-tags-on-rex-session-labels.md) |
+| DESIGN-0004 | Agent picker in the Rex command palette | Draft | 2026-12-20 | Donald Gifford | [0004-agent-picker-in-the-rex-command-palette.md](0004-agent-picker-in-the-rex-command-palette.md) |
+| DESIGN-0005 | Agent panel as a Rex block plugin | Draft | 2026-12-20 | Donald Gifford | [0005-agent-panel-as-a-rex-block-plugin.md](0005-agent-panel-as-a-rex-block-plugin.md) |
 <!-- markdownlint-restore -->
 <!-- END DOCZ AUTO-GENERATED -->
