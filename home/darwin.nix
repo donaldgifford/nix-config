@@ -15,7 +15,7 @@
     ./common/tmux.nix
     ./common/mise.nix
     ./common/packages.nix
-    ./common/claude.nix
+    ./common/agents.nix
     ./common/fonts.nix
     ./common/onepassword-plugins.nix
     ./common/temporal-oidc.nix
@@ -46,6 +46,10 @@
     # set to 0 to try remote env
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "0";
   };
+
+  # Names this machine in Claude Code's telemetry (resource block, metric
+  # labels, events). No spaces in the value. See home/common/claude.nix.
+  programs.claude-code.settings.env.OTEL_RESOURCE_ATTRIBUTES = "host.name=donald-mbp";
 
   home.sessionPath = [
     "$HOME/.local/bin"

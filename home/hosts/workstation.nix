@@ -6,4 +6,8 @@ _:
 {
   # The release this home was first activated with. Do not bump on upgrade.
   home.stateVersion = "25.11";
+
+  # Names this machine in Claude Code's telemetry (resource block, metric
+  # labels, events). No spaces in the value. See home/common/claude.nix.
+  programs.claude-code.settings.env.OTEL_RESOURCE_ATTRIBUTES = "host.name=workstation";
 }

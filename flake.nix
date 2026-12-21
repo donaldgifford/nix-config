@@ -4,6 +4,11 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
+    # Agent CLIs only (claude-code, opencode, codex; home/common/agents.nix).
+    # A separate pin so they can move without a whole-system bump, and so the
+    # lock is the one gate for their versions on every host. See INV-0010.
+    nixpkgs-agents.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -138,6 +143,7 @@
         system = "aarch64-darwin";
         specialArgs = { inherit inputs; };
         modules = [
+          inputs.sops-nix.darwinModules.sops
           ./hosts/macbook/darwin.nix
 
           home-manager.darwinModules.home-manager
