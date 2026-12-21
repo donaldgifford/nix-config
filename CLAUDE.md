@@ -47,7 +47,8 @@ deadnix .          # find unused nix code
 
 **`home/common/`** — Shared Home Manager modules imported by both `home/darwin.nix` and `home/nixos.nix`:
 - `configs.nix` — symlinks from `config/` dir into `~/.config` via `mkOutOfStoreSymlink`
-- `shell.nix`, `git.nix`, `ssh.nix`, `neovim.nix`, `tmux.nix`, `mise.nix`, `packages.nix`, `claude.nix`, `fonts.nix`
+- `shell.nix`, `git.nix`, `ssh.nix`, `neovim.nix`, `tmux.nix`, `mise.nix`, `packages.nix`, `fonts.nix`
+- `agents.nix` — Claude Code, opencode and Codex (`claude.nix`, `opencode.nix`, `codex.nix`) from the separate `nixpkgs-agents` input, so `flake.lock` gates their versions: `just plan nixpkgs-agents`, `just bump nixpkgs-agents`. See INV-0010.
 
 **`home/linux/`** — The old Sway desktop modules (sway, waybar, wofi, swaylock). Not imported by any host; kept for a possible remote desktop on the workstation.
 

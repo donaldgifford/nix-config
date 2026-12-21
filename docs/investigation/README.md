@@ -23,6 +23,7 @@ Design docs, plans, and implementation docs can reference investigations by ID
 | INV-0007 | Use the Beelink EQR6 to bring the Linux side level with the Mac | In Progress | 2026-12-08 | Donald Gifford | [0007-use-the-beelink-eqr6-to-bring-the-linux-side-level-with-the-mac.md](0007-use-the-beelink-eqr6-to-bring-the-linux-side-level-with-the-mac.md) |
 | INV-0008 | Survey Rex addons for agent tooling ideas | Open | 2026-12-20 | Donald Gifford | [0008-survey-rex-addons-for-agent-tooling-ideas.md](0008-survey-rex-addons-for-agent-tooling-ideas.md) |
 | INV-0009 | Move the NixOS hosts to the official Rex flake and home-manager module | Open | 2026-12-20 | Donald Gifford | [0009-move-the-nixos-hosts-to-the-official-rex-flake-and-home-manager.md](0009-move-the-nixos-hosts-to-the-official-rex-flake-and-home-manager.md) |
+| INV-0010 | Gate agent CLI versions and Claude Code settings behind the flake lock | Open | 2026-12-21 | Donald Gifford | [0010-gate-agent-cli-versions-and-claude-code-settings-behind-the.md](0010-gate-agent-cli-versions-and-claude-code-settings-behind-the.md) |
 <!-- markdownlint-restore -->
 <!-- END DOCZ AUTO-GENERATED -->
 <!-- BEGIN DOCZ AUTO-GENERATED -->
