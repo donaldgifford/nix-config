@@ -33,6 +33,10 @@ in
       # collector, which holds the Langfuse key and copies traces there and to
       # Tempo. It only does so for service.name "claude-code", the default.
       env = {
+        # Versions come from flake.lock. The nix wrapper already sets this for
+        # its own binary; here it also reaches any native copy still on a
+        # host, which otherwise updates itself and relinks ~/.local/bin/claude.
+        DISABLE_AUTOUPDATER = "1";
         CLAUDE_CODE_AUTO_COMPACT_WINDOW = "400000";
         CLAUDE_CODE_ENABLE_TELEMETRY = "1";
         CLAUDE_CODE_ENHANCED_TELEMETRY_BETA = "1";
