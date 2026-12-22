@@ -9,7 +9,7 @@ in plain form.
 | --- | --- | --- |
 | `beelink.yaml` | beelink | `donald-password-hash` (`hashedPasswordFile`) |
 | `workstation.yaml` | workstation | `donald-password-hash` (`hashedPasswordFile`) |
-| `claude.json` | all three, the Mac included | Claude Code `autoMode` rules (`home/common/claude.nix`); `otelHeaders` is unused since traces go through the collector |
+| `claude.json` | all three, the Mac included | Claude Code `autoMode` rules (`home/common/claude.nix`) |
 
 ## Keys
 
