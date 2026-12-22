@@ -245,7 +245,11 @@ about 2.6 GiB. Codex accounts for 2.0 GiB of its own closure (it pulls in
 gstreamer), Claude Code about 370 MiB and opencode about 320 MiB, and the
 second nixpkgs duplicates some shared libraries.
 
-**Step 2: settings (built 2026-12-21, not yet switched on any host).**
+**Rolled out 2026-12-21** on the Mac, the Beelink and the workstation: all
+three run Claude Code 2.1.347 from `nixpkgs-agents`. Each host's traces arrive
+in Langfuse under its own `host.name`.
+
+**Step 2: settings.**
 
 - `home/common/claude.nix` sets `mutableSettings = true` and declares the
   shared keys: `effortLevel = "medium"`, `cleanupPeriodDays = 90`, the
@@ -264,12 +268,35 @@ second nixpkgs duplicates some shared libraries.
   Mac it runs a second time after sops, which installs secrets later than Home
   Manager activates there.
 
+**Step 3: traces through the homelab collector (rolled out 2026-12-22).**
+Traces go to `https://otel.fartlab.dev/v1/traces`; the collector copies them
+to Tempo and Langfuse with its own Langfuse key (homelab#620). The headers
+helper described under step 2 is gone, so no host sends a Langfuse header.
+Checked on all three hosts: one trace per host found in both Tempo
+(`resource.host.name`) and Langfuse (`attributes.host.name`).
+
+**Native installs removed (2026-12-22).** Renaming `~/.local/bin/claude` was
+not enough: on both Linux hosts the native install re-created the link within
+a day, pointing at a newer version (2.1.354 and 2.1.355), and it wins on
+`PATH`. Sessions still running from a native binary are the likely cause.
+`~/.local/share/claude` and the links are now deleted on all three hosts, and
+`DISABLE_AUTOUPDATER=1` is in the declared `env` so a stray native copy stays
+put. Sessions and settings live in `~/.claude` and were not affected.
+
+**The gate's first cost.** Opus 5.6 and Sonnet 5.6 need Claude Code 2.1.354.
+On 2026-12-22 `nixpkgs-unstable` still had 2.1.347 while `master` had 2.1.354,
+so `just bump nixpkgs-agents` could not reach them yet.
+
 **Alternative considered:** keep the three packages on the main `nixpkgs`
 input. One lock entry fewer, but every agent bump becomes a whole-system bump,
 which is why the main lock is two months old today.
 
 ### Open questions
 
+- Does the `claude` link stay gone now that the native installs are deleted
+  and `DISABLE_AUTOUPDATER=1` is set? If not, try `DISABLE_UPDATES=1`.
+- How to get a Claude Code release sooner than `nixpkgs-unstable` carries it:
+  follow `master`, or pin the package's version ourselves?
 - Answered on the Mac, 2026-12-21: the logs collector accepts exports that
   carry the extra `Authorization` header (a post-switch session's events
   arrived), and the same session's trace reached Langfuse, so the helper's
