@@ -10,16 +10,8 @@
 let
   # secrets/claude.json, decrypted by sops-nix (hosts/common/claude-secrets.nix):
   #   autoMode    — the auto mode rules, with @HOME@ for the home directory
-  #   otelHeaders — headers for OTLP exports, as a JSON object
   secret = osConfig.sops.secrets.claude-settings.path;
   jq = lib.getExe pkgs.jq;
-
-  # Claude Code runs this at startup and every 29 minutes. It sends these
-  # headers with every OTLP export (metrics, logs and traces alike), and if
-  # it fails nothing is exported at all.
-  otelHeaders = pkgs.writeShellScript "claude-otel-headers" ''
-    exec ${jq} -c .otelHeaders ${secret}
-  '';
 in
 {
   # The nixpkgs wrapper disables the self-updater, so flake.lock is the gate.
@@ -37,9 +29,9 @@ in
     #   autoMode — private, from secrets/claude.json (claudeSopsSettings below)
     #   hooks    — installed by `rex skill setup` (run once per host)
     settings = {
-      # The auth header comes from the helper, never from `env`: values in
-      # `env` are plain text and reach every subprocess Claude Code starts.
-      otelHeadersHelper = "${otelHeaders}";
+      # No auth header from this side: every signal goes to the homelab
+      # collector, which holds the Langfuse key and copies traces there and to
+      # Tempo. It only does so for service.name "claude-code", the default.
       env = {
         CLAUDE_CODE_AUTO_COMPACT_WINDOW = "400000";
         CLAUDE_CODE_ENABLE_TELEMETRY = "1";
@@ -47,7 +39,7 @@ in
         OTEL_EXPORTER_OTLP_ENDPOINT = "https://otel.fartlab.dev";
         OTEL_EXPORTER_OTLP_PROTOCOL = "http/protobuf";
         OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE = "cumulative";
-        OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = "https://langfuse.fartlab.dev/api/public/otel/v1/traces";
+        OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = "https://otel.fartlab.dev/v1/traces";
         OTEL_EXPORTER_OTLP_TRACES_PROTOCOL = "http/protobuf";
         OTEL_METRICS_EXPORTER = "otlp";
         OTEL_METRICS_INCLUDE_VERSION = "true";
@@ -180,7 +172,7 @@ in
       tmp=$(mktemp "$settings.XXXXXX")
       if ${jq} --slurpfile secret ${secret} --arg home "$HOME" '
         .autoMode = ($secret[0].autoMode | walk(if type == "string" then gsub("@HOME@"; $home) else . end))
-        | del(.env.OTEL_EXPORTER_OTLP_TRACES_HEADERS, .agentPushNotifEnabled)
+        | del(.env.OTEL_EXPORTER_OTLP_TRACES_HEADERS, .otelHeadersHelper, .agentPushNotifEnabled)
       ' "$settings" > "$tmp"; then
         chmod 600 "$tmp" && mv "$tmp" "$settings"
       else
