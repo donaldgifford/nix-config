@@ -15,7 +15,7 @@
     ./common/tmux.nix
     ./common/mise.nix
     ./common/packages.nix
-    ./common/claude.nix
+    ./common/agents.nix
     ./common/fonts.nix
     ./common/onepassword-plugins.nix
     ./common/ci-status.nix

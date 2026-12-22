@@ -12,6 +12,7 @@
     ./hardware-configuration.nix
     ./disk-config.nix
     ../common/headless.nix
+    (import ../common/claude-secrets.nix { user = "donald"; })
   ];
 
   # ── Boot ────────────────────────────────────────────────────────────────────

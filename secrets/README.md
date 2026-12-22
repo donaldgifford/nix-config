@@ -1,7 +1,7 @@
 # Secrets
 
 Encrypted with [sops](https://github.com/getsops/sops) and decrypted on each
-NixOS host by [sops-nix](https://github.com/Mic92/sops-nix) at activation
+host by [sops-nix](https://github.com/Mic92/sops-nix) at activation
 (#168). Only encrypted files are committed; the values never appear in git
 in plain form.
 
@@ -9,6 +9,7 @@ in plain form.
 | --- | --- | --- |
 | `beelink.yaml` | beelink | `donald-password-hash` (`hashedPasswordFile`) |
 | `workstation.yaml` | workstation | `donald-password-hash` (`hashedPasswordFile`) |
+| `claude.json` | all three, the Mac included | Claude Code `autoMode` rules (`home/common/claude.nix`); `otelHeaders` is unused since traces go through the collector |
 
 ## Keys
 
@@ -20,6 +21,10 @@ in plain form.
 - **The host.** An age key derived from its SSH host key. The host decrypts
   with `/etc/ssh/ssh_host_ed25519_key` (`sops.age.sshKeyPaths`), so a
   reinstall that regenerates host keys needs the new recipient added.
+
+The Mac is a recipient too (`macbook`), with the same host-key scheme, through
+sops-nix's nix-darwin module. `claude.json` is decrypted whole to
+`/run/secrets/claude-settings`, readable only by the login user.
 
 ## Edit a secret
 

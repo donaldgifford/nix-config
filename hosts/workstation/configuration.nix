@@ -7,7 +7,10 @@
 { config, pkgs, ... }:
 
 {
-  imports = [ ../common/headless.nix ];
+  imports = [
+    ../common/headless.nix
+    (import ../common/claude-secrets.nix { user = "donald"; })
+  ];
 
   # ── Boot ────────────────────────────────────────────────────────────────────
   boot.loader.systemd-boot.enable = true;

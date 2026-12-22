@@ -1,6 +1,13 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
+  imports = [ (import ../common/claude-secrets.nix { user = "donaldgifford"; }) ];
+
   # ── Nix ─────────────────────────────────────────────────────────────────────
   # If using Determinate Nix: set to false (Determinate manages the daemon)
   # If using upstream Nix: set to true and configure nix.settings below
@@ -19,6 +26,26 @@
 
   # ── Primary user (required for system.defaults, homebrew, etc.) ─────────────
   system.primaryUser = "donaldgifford";
+
+  # ── Secrets (sops-nix) ──────────────────────────────────────────────────────
+  # Same scheme as the NixOS hosts: decrypted at activation with an age key
+  # derived from this Mac's SSH host key (recipient `macbook` in .sops.yaml).
+  # Activation already runs as root, so no 1Password prompt and no key file.
+  sops = {
+    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    gnupg.sshKeyPaths = [ ];
+  };
+
+  # On nix-darwin sops installs its secrets after Home Manager has activated,
+  # so the Home Manager step that merges secrets/claude.json into
+  # ~/.claude/settings.json sees the previous switch's secret (or none, the
+  # first time). Run the same step once more at the very end.
+  system.activationScripts.postActivation.text = lib.mkOrder 2000 ''
+    sudo -u ${config.system.primaryUser} --set-home ${
+      pkgs.writeShellScript "claude-sops-settings"
+        config.home-manager.users.${config.system.primaryUser}.home.activation.claudeSopsSettings.data
+    }
+  '';
 
   # ── System packages (available to all users) ────────────────────────────────
   environment.systemPackages = with pkgs; [
@@ -64,17 +91,12 @@
     # `brew trust` never survives an activation. nix-darwin's `taps` option
     # doesn't support `trusted:` yet, so declare them via extraConfig.
     extraConfig = ''
-      tap "anomalyco/tap", trusted: true
       tap "authzed/tap", trusted: true
     '';
 
     # CLI tools that work better via brew on macOS (prefer nix when possible)
     brews = [
       "mas" # Mac App Store CLI (needed for masApps below)
-      # opencode V2. A separate formula that `conflicts_with "opencode"` (both
-      # install bin/opencode), and brew bundle installs before it cleans up:
-      # the first switch after moving to V2 needs a one-time `brew unlink opencode`.
-      "anomalyco/tap/opencode-v2"
       "rsync" # newer than macOS-shipped rsync 2.6.9
       "git-filter-repo" # git filter repo
       "poppler" # pdf renderer
