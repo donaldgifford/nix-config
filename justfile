@@ -38,6 +38,24 @@ bump input:
     nix flake update {{ input }}
     @just lock-diff
 
+# Pin Claude Code to a release (default: Anthropic's latest): just bump-claude 2.1.355
+[group('update')]
+bump-claude version="":
+    #!/usr/bin/env bash
+    set -eu -o pipefail
+    cd {{ flake }}
+    base=https://downloads.claude.ai/claude-code-releases
+    file=home/common/claude-code-manifest.json
+    version='{{ version }}'
+    [[ -n "$version" ]] || version=$(curl -fsSL "$base/latest")
+    old=$(jq -r .version "$file")
+    tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
+    curl -fsSL "$base/$version/manifest.zst.json" -o "$tmp"
+    [[ "$(jq -r .version "$tmp")" == "$version" ]] || { echo "error: manifest for $version does not say $version" >&2; exit 1; }
+    cp "$tmp" "$file"
+    echo "claude-code: $old -> $version (stable channel: $(curl -fsSL "$base/stable"))"
+    echo "changelog: https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md"
+
 # Re-pin a tag-locked input to a release and re-lock: just retag herdr v0.9.4
 [group('update')]
 retag input tag:

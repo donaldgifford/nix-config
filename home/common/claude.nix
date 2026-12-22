@@ -14,10 +14,17 @@ let
   jq = lib.getExe pkgs.jq;
 in
 {
-  # The nixpkgs wrapper disables the self-updater, so flake.lock is the gate.
+  # The packaging comes from nixpkgs-agents, the version from
+  # claude-code-manifest.json: Anthropic's own release manifest (version plus
+  # a checksum per platform), which the nixpkgs package accepts in place of
+  # its bundled one. nixpkgs-unstable can trail a release by a week or more;
+  # this way a new version is one reviewed file change: `just bump-claude`.
+  # The wrapper disables the self-updater, so that file is the only gate.
   programs.claude-code = {
     enable = true;
-    package = agentsPkgs.claude-code;
+    package = agentsPkgs.claude-code.override {
+      manifest = lib.importJSON ./claude-code-manifest.json;
+    };
 
     # ~/.claude/settings.json stays a writable file: Claude Code edits it
     # itself (/model, /effort, plugin enables). On every switch the keys below

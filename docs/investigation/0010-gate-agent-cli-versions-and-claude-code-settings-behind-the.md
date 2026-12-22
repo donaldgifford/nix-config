@@ -287,6 +287,16 @@ put. Sessions and settings live in `~/.claude` and were not affected.
 On 2026-12-22 `nixpkgs-unstable` still had 2.1.347 while `master` had 2.1.354,
 so `just bump nixpkgs-agents` could not reach them yet.
 
+**Step 4: Claude Code pinned by its release manifest.** To reach 2.1.354+
+without waiting for `nixpkgs-unstable`, the package keeps its nixpkgs
+packaging but takes its version from `home/common/claude-code-manifest.json`,
+Anthropic's own manifest (`downloads.claude.ai/claude-code-releases/<version>/
+manifest.zst.json`), through the package's `manifest` argument. `just
+bump-claude [version]` refreshes the file, so a version change is one reviewed
+diff. The packaging at our locked revision is identical to nixpkgs master's,
+so only the binary differs. Considered instead: following nixpkgs `master`
+(third nixpkgs evaluation, still a release behind) and waiting for unstable.
+
 **Alternative considered:** keep the three packages on the main `nixpkgs`
 input. One lock entry fewer, but every agent bump becomes a whole-system bump,
 which is why the main lock is two months old today.
@@ -295,8 +305,6 @@ which is why the main lock is two months old today.
 
 - Does the `claude` link stay gone now that the native installs are deleted
   and `DISABLE_AUTOUPDATER=1` is set? If not, try `DISABLE_UPDATES=1`.
-- How to get a Claude Code release sooner than `nixpkgs-unstable` carries it:
-  follow `master`, or pin the package's version ourselves?
 - Answered on the Mac, 2026-12-21: the logs collector accepts exports that
   carry the extra `Authorization` header (a post-switch session's events
   arrived), and the same session's trace reached Langfuse, so the helper's
