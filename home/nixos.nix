@@ -16,6 +16,7 @@
     ./common/mise.nix
     ./common/packages.nix
     ./common/agents.nix
+    ./common/blood.nix
     ./common/fonts.nix
     ./common/onepassword-plugins.nix
     ./common/ci-status.nix
