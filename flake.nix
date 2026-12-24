@@ -7,7 +7,10 @@
     # Agent CLIs only (claude-code, opencode, codex; home/common/agents.nix).
     # A separate pin so they can move without a whole-system bump, and so the
     # lock is the one gate for their versions on every host. See INV-0010.
-    nixpkgs-agents.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    # nixos-unstable-small, not nixpkgs-unstable: it advances about daily, and
+    # nixpkgs-unstable can stall for a week while these ship several releases.
+    # The cost is the odd local build when Hydra hasn't reached a package yet.
+    nixpkgs-agents.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin";
