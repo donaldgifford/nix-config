@@ -52,4 +52,12 @@ in
     "nushell/modules".source = link "nushell/modules";
     "nushell/overlays".source = link "nushell/overlays";
   };
+
+  # bat compiles the themes linked above into ~/.cache/bat, and refuses a
+  # cache built by another bat version (every `cat` then prints an error).
+  # Rebuild it on each switch so a bat upgrade or a new theme just works.
+  home.activation.batCache = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run ${lib.getExe pkgs.bat} cache --build >/dev/null \
+      || echo "bat: could not rebuild the theme cache; run: bat cache --build"
+  '';
 }
