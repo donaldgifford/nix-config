@@ -110,4 +110,24 @@ in
       };
     };
   };
+
+  # mise keeps its copy of the private aqua registry for a long time (15 days
+  # seen on the Beelink) and has no setting to shorten that. A tool added to the registry since the last fetch
+  # then fails to install with "no aqua-registry found" (bros on the Beelink
+  # and the workstation, 2026-12-28). Drop the copy on each switch; mise
+  # fetches it again on the next aqua install. Only this directory: the rest
+  # of the cache (version lists, API responses) is worth keeping.
+  # Without the copy there is no fallback, so a broken GitHub token shows up
+  # as a failed aqua install straight after a switch instead of weeks later.
+  home.activation.miseRegistryCache =
+    let
+      cacheDir =
+        if pkgs.stdenv.hostPlatform.isDarwin then
+          "${config.home.homeDirectory}/Library/Caches/mise"
+        else
+          "${config.xdg.cacheHome}/mise";
+    in
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      run rm -rf ${lib.escapeShellArg "${cacheDir}/aqua-registry"}
+    '';
 }
