@@ -24,6 +24,7 @@ Design docs, plans, and implementation docs can reference investigations by ID
 | INV-0008 | Survey Rex addons for agent tooling ideas | Open | 2026-12-20 | Donald Gifford | [0008-survey-rex-addons-for-agent-tooling-ideas.md](0008-survey-rex-addons-for-agent-tooling-ideas.md) |
 | INV-0009 | Move the NixOS hosts to the official Rex flake and home-manager module | Open | 2026-12-20 | Donald Gifford | [0009-move-the-nixos-hosts-to-the-official-rex-flake-and-home-manager.md](0009-move-the-nixos-hosts-to-the-official-rex-flake-and-home-manager.md) |
 | INV-0010 | Gate agent CLI versions and Claude Code settings behind the flake lock | Open | 2026-12-21 | Donald Gifford | [0010-gate-agent-cli-versions-and-claude-code-settings-behind-the.md](0010-gate-agent-cli-versions-and-claude-code-settings-behind-the.md) |
+| INV-0011 | Check that hosts run what flake.lock pins and that Renovate keeps it current | Concluded | 2026-12-24 | Donald Gifford | [0011-check-that-hosts-run-what-flakelock-pins-and-that-renovate.md](0011-check-that-hosts-run-what-flakelock-pins-and-that-renovate.md) |
 <!-- markdownlint-restore -->
 <!-- END DOCZ AUTO-GENERATED -->
 <!-- BEGIN DOCZ AUTO-GENERATED -->

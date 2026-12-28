@@ -26,7 +26,7 @@ build:
 switch:
     sudo {{ rebuild }} switch --flake {{ target }}
 
-# Bump every flake input to latest. Tag-pinned inputs (herdr) stay put — use retag.
+# Bump every flake input to latest. Tag-pinned inputs (herdr, sbomnix) stay put — use retag.
 [group('update')]
 update:
     nix flake update
@@ -55,6 +55,31 @@ bump-claude version="":
     cp "$tmp" "$file"
     echo "claude-code: $old -> $version (stable channel: $(curl -fsSL "$base/stable"))"
     echo "changelog: https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md"
+
+# Pin Blood to a release (default: upstream's latest), checksums from its SHA256SUMS.txt: just bump-blood 0.0.21
+[group('update')]
+bump-blood version="":
+    #!/usr/bin/env bash
+    set -eu -o pipefail
+    cd {{ flake }}
+    repo=anomalyco/blood
+    file=home/common/blood/sources.json
+    version='{{ version }}'
+    [[ -n "$version" ]] || version=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
+    version=${version#v}
+    old=$(jq -r .version "$file")
+    sums=$(curl -fsSL "https://github.com/$repo/releases/download/v$version/SHA256SUMS.txt")
+    tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
+    cp "$file" "$tmp"
+    for system in $(jq -r '.archives | keys[]' "$file"); do
+      host=$(jq -r --arg s "$system" '.archives[$s].host' "$file")
+      sha=$(awk -v n="blood-$version-$host.tar.gz" '$2 == n { print $1 }' <<<"$sums")
+      [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo "error: no checksum for $host in the $version release" >&2; exit 1; }
+      jq --arg s "$system" --arg sha "$sha" '.archives[$s].sha256 = $sha' "$tmp" > "$tmp.new" && mv "$tmp.new" "$tmp"
+    done
+    jq --arg v "$version" '.version = $v' "$tmp" > "$file"
+    echo "blood: $old -> $version"
+    echo "release notes: https://github.com/$repo/releases/tag/v$version"
 
 # Re-pin a tag-locked input to a release and re-lock: just retag herdr v0.9.4
 [group('update')]
