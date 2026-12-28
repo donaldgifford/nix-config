@@ -162,6 +162,10 @@ docz-review = { version = "2.8.1", asset_pattern = "docz-review_{{ os(macos=\"da
 "github:qu8n/mddog" = "1.13.1"
 # renovate: datasource=github-releases depName=donaldgifford/claudelint
 "github:donaldgifford/claudelint" = "0.4.2"
+# Released from the private homelab monorepo (tags bros/vX.Y.Z), resolved through
+# the private aqua registry in home/common/mise.nix.
+# renovate: datasource=github-releases depName=donaldgifford/homelab extractVersion=^bros/v?(?<version>.+)$
+"aqua:donaldgifford/bros" = "0.8.3"
 
 # ── Misc ──────────────────────────────────────────────────────────────────────
 # marksman uses date-formatted releases — skip renovate
