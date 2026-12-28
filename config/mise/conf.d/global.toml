@@ -10,7 +10,7 @@ go = "1.26.6"
 # renovate: datasource=node-version depName=node
 node = "24.22.1"
 # renovate: datasource=github-tags depName=rust-lang/rust
-rust = { version = "1.93.1", mr_boxington = true }
+rust = { version = "1.100.1", mr_boxington = true }
 # Cargo build cache shared across worktrees (INV-0005). mr_boxington above makes
 # mise run cargo through it. The option lives on the rust entry, so a project
 # that pins its own rust needs the same option (and this tool) in its mise.toml.
@@ -126,7 +126,7 @@ cilium-hubble = "1.19.4"
 
 # ── Rust ──────────────────────────────────────────────────────────────────────
 # rust-analyzer uses date-formatted releases — skip renovate
-rust-analyzer = "2026-03-16"
+rust-analyzer = "2026-12-21"
 # Prebuilt release binary (aqua), not `cargo install`: no compile, and no
 # dependence on which cargo/rustc pair is first on PATH.
 # renovate: datasource=github-releases depName=tree-sitter/tree-sitter
@@ -203,3 +203,4 @@ imagemagick = "7.1.2-31"
 "github:can1357/oh-my-pi" = "18.1.14"
 # renovate: datasource=github-releases depName=buildkite/cli
 "github:buildkite/cli" = "3.66.0"
+"aqua:donaldgifford/spt" = "0.7.0"
