@@ -42,9 +42,9 @@ return {
 				-- rust
 				"bacon",
 				"bacon-ls",
-				-- nix
+				-- nix (nixfmt comes from Nix, home/common/packages.nix: Mason has
+				-- no macOS arm64 build of it and failed on every start there)
 				"nil",
-				"nixfmt",
 				-- json
 				"fixjson",
 			},
