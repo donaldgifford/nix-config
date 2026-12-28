@@ -14,6 +14,49 @@ if rex.set then
   rex.set("resume.trust.claude.dir", "~/code")
 end
 
+-- ── Agent panel block (DESIGN-0005) ──────────────────────────────────────
+-- A block written in Lua, in agents.lua beside this file. Rex runs the
+-- module in a process of its own and restarts it on `rex config reload`.
+-- Open a panel with "Open Agents Panel" in the command palette, or
+-- rex block new dev.gifford.agents.panel
+-- rex.plugin needs Rex Server 1.1.0-preview.2 or later.
+if rex.plugin then
+  rex.plugin { name = "dev.gifford.agents", module = "agents" }
+  rex.action({
+    name = "agents_panel",
+    title = "Open Agents Panel",
+    keywords = "agent status blocked working",
+    run = function(ctx)
+      local split, err = rex.session.new_split({
+        anchor_id = ctx.block_id,
+        direction = "horizontal",
+        side = "after",
+        focus = true,
+        layout = rex.layout.block({ flavor = "dev.gifford.agents.panel" }),
+      })
+      if not split then error(err, 0) end
+    end,
+  })
+end
+
+-- ── Amber: plugin manager ────────────────────────────────────────────────
+-- Loads Rex plugins from GitHub, lazy.nvim style. Nix installs the `amber`
+-- command and this library (home/common/rex.nix); the library is missing
+-- until the first switch, so check for it. Add a plugin to `plugins`, then
+-- run `amber install`: config load never installs. Plugin commits are
+-- locked in amber-lock.json beside this file in the repo, like nvim's
+-- lazy-lock.json. Plugins are unsandboxed Lua run by the Rex server.
+-- Docs: https://github.com/rawnly/amber
+local amber_lib = os.getenv("HOME") .. "/.local/share/rex/amber/amber.lua"
+local amber_file = io.open(amber_lib)
+if amber_file then
+  amber_file:close()
+  dofile(amber_lib).setup({
+    lockfile = os.getenv("HOME") .. "/code/nix-config/config/rex/amber-lock.json",
+    plugins = {},
+  })
+end
+
 -- ── Lazygit popup ────────────────────────────────────────────────────────
 -- Floating layer in the focused pane's directory; closes when lazygit exits.
 -- Tried as a split in #159 and moved back to floating.

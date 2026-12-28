@@ -42,6 +42,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Amber, a plugin manager for Rex (INV-0008). Not a flake: the `amber`
+    # command and its Lua library are built in home/common/rex.nix. Pinned to
+    # a release tag: `just retag amber-rex vX.Y.Z`, then fix vendorHash there.
+    amber-rex = {
+      url = "github:rawnly/amber/v0.2.5";
+      flake = false;
+    };
+
     # SBOMs of the running system (`just sbom`). Upstream flake, not nixpkgs:
     # nixpkgs-unstable's sbomnix fails to build (typepy 2 vs sqliteschema) and
     # 26.05's 1.7.6 can't read names/versions of structuredAttrs packages,

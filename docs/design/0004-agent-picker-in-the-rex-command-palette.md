@@ -135,6 +135,9 @@ A change to `init.lua` only. It takes effect on the Mac after a pull and
   `client.host.switch` first.
 - The saved hosts have two labels for some machines (`beelink` and
   `beelink-ts`). The list must not show an agent twice.
+- Since Server 1.1.0-preview.2, actions in `init.lua` can call any session
+  on the server, not only attached ones. Does step 1 still need the attach
+  on a server of that version?
 - Is this still wanted once Activity has been in use for a while?
 
 <!--docz:open-questions:end-->

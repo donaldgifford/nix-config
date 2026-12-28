@@ -27,6 +27,9 @@ created: 2026-12-20
   - [rex-stack: the other parts](#rex-stack-the-other-parts)
   - [rex-stack: fit with this repo](#rex-stack-fit-with-this-repo)
   - [Rex itself: versions on our hosts](#rex-itself-versions-on-our-hosts)
+  - [Rex itself: the releases of 2026-12-21](#rex-itself-the-releases-of-2026-12-21)
+  - [Amber, a plugin manager for Rex](#amber-a-plugin-manager-for-rex)
+  - [barad-rex, and the same idea for other sandbox providers](#barad-rex-and-the-same-idea-for-other-sandbox-providers)
   - [Rex itself: the sidebar and agents that wait](#rex-itself-the-sidebar-and-agents-that-wait)
   - [Rex itself: what UI we can add](#rex-itself-what-ui-we-can-add)
   - [Rex itself: changes since our setup that affect us](#rex-itself-changes-since-our-setup-that-affect-us)
@@ -340,6 +343,131 @@ Read on 2026-12-20 from the changelog, the docs (`llms-full.txt`) and
 The newest server release is 1.1.0-preview.1 (2026-12-18), so only the
 workstation has it. The Mac app is the newest Mac release.
 
+### Rex itself: the releases of 2026-12-21
+
+Read on 2026-12-22. Three releases came out on 2026-12-21: Rex for Mac
+1.0.2-preview.1 (build 2490), Rex for iOS 1.0.4-preview.2488 and Rex Server
+1.1.0-preview.2.
+
+| Host | Server running | Note |
+| ---- | -------------- | ---- |
+| donald-mbp (app 1.0.2-preview.1, build 2490) | 1.1.0-preview.2, API revision 64 | Restarted on 2026-12-22; until then the server process from 2026-12-09 still ran 1.0.2-preview.2. All ten sessions came back, and this Claude Code session resumed itself. `rex block types` now lists the file browser and the viewer. |
+| beelink | 1.1.0-preview.2, API revision 64 | Upgraded on 2026-12-22, across the helper split: `rex-net-tailscale` and `rex-net-pair` were installed and the tailnet node came back. All four sessions returned; one Claude Code pane resumed, and one started with `--model` did not. |
+| workstation | 1.1.0-preview.2, API revision 64 | Upgraded on 2026-12-22. All three sessions came back, and the one Claude Code pane resumed itself. The tailnet node runs. |
+
+A day later, on 2026-12-22, came Rex Server 1.1.0-preview.3, Rex for Mac
+1.0.2-preview.2 (build 2512, still carrying server 1.1.0-preview.2) and Rex
+for iOS 1.0.4. No host has them as of 2026-12-23: the Mac app is still
+build 2490. For us, server 1.1.0-preview.3 saves a Lua block's `self.state`
+on its own, lets a plugin's timers call any session, gives Lua plugins
+`rex.fs` and adds `rex.profile`; it also brings Claude Code back after a
+restart when it was started with a long command line. The Mac release makes
+a pane from a block on another host connect straight to that host. The docs
+gained Lua profiling and library pages, and still say nothing about Lua
+blocks.
+
+Upgrading a Linux server takes two steps. Re-running `rex server install
+ssh://donald@<ip> --label <host> --channel preview` from the Mac replaces
+`rex`, `rex-net-pair` and `rex-net-tailscale` in `~/.local/bin` but leaves
+the old server running. On the host, `systemctl --user daemon-reload` and
+`systemctl --user restart rex.service` then start the new version. The
+drop-in from `home/nixos.nix` survives the install.
+
+What the releases change for us:
+
+| Change | Release | For us |
+| ------ | ------- | ------ |
+| Panes show plugin blocks that draw a terminal interface; typing, find, copy mode and font size work in them | Mac 1.0.2-preview.1 | The Mac can show a block plugin. Answers an open question of DESIGN-0005. |
+| Custom blocks written in Lua: `rex.block_type` declares one, `rex.tui` draws it (lists, text fields, wrapped text, key hints, images) | Server 1.1.0-preview.2 | A panel can live in `config/rex/` with no binary and no Nix package. Experimental and not documented. `rex config reload` restarts the plugin and keeps its blocks. |
+| Actions and key functions in `init.lua` can call any session on the server, not only attached ones | Server 1.1.0-preview.2 | Helps the agent picker (DESIGN-0004). Whether a `rex do` script still needs `session.attach` is not tested. |
+| `rex.exec.login_path()` returns the login shell's PATH | Server 1.1.0-preview.2 | `init.lua` commands can find mise tools; could replace the full shim path for `mdd`. |
+| `rex.after(0, fn)` runs after server start and after each reload | Server 1.1.0-preview.2 | Might replace the `rex-host-tag` user service (DESIGN-0003). Not tested. |
+| `rex.log` writes to the server log with file and line | Server 1.1.0-preview.2 | Before, its output was dropped. |
+| `rex.sleep` pauses only its own action; `rex.time_left()`; `rex.fs`, `rex.text`, `rex.time`, `rex.lock`, `rex.json.array` | Server 1.1.0-preview.2 | More to build a Lua block with. |
+| File viewer block (`com.superlogical.viewer.file`); the file browser opens files in a split; `open.handlers` picks the block per file type | Server 1.1.0-preview.2 | A built-in viewer for text, CSV, JSON and pictures. `mdd` stays for Markdown unless the viewer renders it. |
+| Drag files out of a file browser, and between file browsers and terminals on different machines | Mac 1.0.2-preview.1 | Another way to move files to the Linux hosts. |
+| `rex server start` warns when paired devices cannot connect, such as when `rex-net-pair` is missing | Server 1.1.0-preview.2 | A check for the helper split after an upgrade. |
+| Control then Space on the key bar sends Control-Space; several `ssh://` addresses are tried in order | iOS 1.0.4-preview.2488 | Nothing to configure. |
+
+### Amber, a plugin manager for Rex
+
+Looked at on 2026-12-23: [Amber](https://github.com/rawnly/amber) v0.2.5,
+Apache-2.0, alpha. It is a Lua library that `init.lua` loads plus a Go
+command, `amber`. Plugins are GitHub repositories declared in
+`amber.setup`, in the style of lazy.nvim.
+
+- Config load never installs. `amber install` clones the plugins to
+  `~/.local/share/rex/plugins` and records each commit in `amber-lock.json`.
+- Plugins are Lua with the Rex server's rights. Nothing is sandboxed.
+- It is not in nixpkgs. Its own install is a Homebrew tap or a `curl | sh`
+  script, which INV-0010 moved us away from.
+
+Tested on a throwaway server: three plugins installed, the lockfile was
+written, an example action ran, and the example Lua block
+(`rawnly.example-countdown.timer`) was offered by the server.
+
+In this repo Amber is a tag-pinned flake input, `amber-rex`, built in
+`home/common/rex.nix` with `buildGo127Module` (its `go.mod` needs Go 1.27).
+The library is linked at `~/.local/share/rex/amber`, the path Amber's
+installer uses, and `init.lua` loads it when the file exists. The lockfile
+is `config/rex/amber-lock.json`, so plugin commits are reviewed in git like
+nvim's `lazy-lock.json`. No plugin is declared yet. The Mac config builds
+and the Nix-built `amber doctor` passed against the throwaway server; the
+Linux hosts were only dry-run.
+
+Its countdown example showed how an action opens a block:
+`rex.session.new_split { anchor_id = ctx.block_id, direction = "horizontal",
+side = "after", focus = true, layout = rex.layout.block { flavor = … } }`.
+`init.lua` uses that for "Open Agents Panel". It also showed `rex.plugin {
+settings = … }`, read in the block as `rex.settings`, and `methods` entries
+of the form `{ description = …, run = fn }`.
+
+### barad-rex, and the same idea for other sandbox providers
+
+Read on 2026-12-23 at commit `b0666a3`:
+[barad-rex](https://github.com/barad-io/barad-rex), MIT, one Lua file of
+2139 lines and a test file. Nothing from it was run.
+
+It is not a block plugin. It registers six actions and some key bindings,
+and every screen is Rex's own picker (`rex.ui.pick`) or input
+(`rex.ui.input`).
+
+| Concept | How barad-rex does it | For another provider |
+| ------- | --------------------- | -------------------- |
+| List sessions | `rex.exec` on `barad sessions list --json`, shown in a picker | Needs a list command with JSON. `exe ls` has one. |
+| Open a session | A plain terminal block whose command is `barad --single <id>`, placed with `rex.session.new_window` | Any command that attaches works, such as `ssh NAME.exe.xyz`. |
+| Second shell | `barad shell <id>` in a split (`rex.session.new_split`) | The same `ssh` command again. |
+| Create | A two-step picker, then `barad sessions new … --json` | `exe new --name=…`. |
+| Which pane is which | The block label, `barad · <harness> · <id>`, parsed on every action; program status (OSC 7501) as a fallback | Labels carry over. The fallback needs the remote program to send OSC 7501. |
+| Grouping | One Rex session per provider project, one window per cloud session | A provider without projects gets one Rex session. |
+| After a server restart | A `resume.trust` rule with `detect = true`, so Rex runs the attach command again | The same rule with the provider's command. |
+| Sign-in | Left to the CLI; an auth error offers a floating pane running `barad login` | Left to `ssh` and the provider's own login. |
+| Jump to an open session | `session.attach`, `rex.session.focus_window`, then `rex.client.queue("session.select", { session_id, window_id })` | Unchanged. This is also the missing "jump" for our agent panel. |
+
+About 55 to 60 percent of the file is not about Barad: scanning the
+workspace, opening or focusing a window, floating panes, the split helper,
+error sorting around `rex.exec`. Its test file has a 860-line stand-in for
+the `rex` global that runs on plain `lua5.1` and could be reused for any
+action plugin. Neither helps with `rex.tui` blocks.
+
+What does not carry over is what the `barad` program does inside the pane:
+it draws the agent and reports status, titles and resume commands to Rex.
+With plain `ssh`, a tab shows a shell. Status would have to come from the
+agent on the remote machine, through the ssh pane or through a Rex server
+on the VM.
+
+That is the choice for exe.dev. `exe-vm-up` already puts a Rex server on a
+VM and adds it as a host, which gives real remote sessions, Activity and
+Program Resume with no plugin. A barad-style plugin would add the picker
+and "new VM" flow on top of `exe ls` and `exe new`, and could open either
+an `ssh` pane (light, no server on the VM) or the VM's Rex host. Providers
+with only an attach command (`sprite console`, `daytona ssh`, `modal shell`)
+fit the `ssh` pane shape; those CLIs were not checked.
+
+To watch for if barad-rex itself is installed: it rebinds `cmd+d`,
+`cmd+enter` and `shift+cmd+arrows` unless `split_opens_shell = false`, and
+"Archive" erases the VM after one confirmation.
+
 ### Rex itself: the sidebar and agents that wait
 
 Rex has a built-in view of agent states across sessions, called Activity.
@@ -516,8 +644,12 @@ decided.
   drop-in and enable links in `home/nixos.nix`.
 - A label script (`rex do --all`) that puts the branch or host in tab
   labels, if Activity alone does not show enough.
-- Bring the Mac and the Beelink to server 1.1.0-preview.1 to try `--host`
-  blocks, once the workstation shows the Tailscale helper split is fine.
+- Bring the Mac and the Beelink to server 1.1.0-preview.2 to try `--host`
+  blocks and Lua blocks. The workstation's tailnet node runs on 1.1.0, so
+  the Tailscale helper split is fine there. The Mac only needs its server
+  restarted. Session Restore brings back sessions, tabs and panes, and
+  resumes Claude Code where a resume record exists; other programs come
+  back as a shell in the same folder.
 
 **From rex-stack, after the above:**
 

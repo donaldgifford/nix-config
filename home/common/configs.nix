@@ -45,6 +45,7 @@ in
     "herdr/config.toml".source = link "herdr/config.toml";
     "herdr/scripts/agent-picker.sh".source = link "herdr/scripts/agent-picker.sh";
     "rex/init.lua".source = link "rex/init.lua";
+    "rex/agents.lua".source = link "rex/agents.lua"; # block plugin module (DESIGN-0005)
     # Nushell: HM owns config.nu/env.nu (on macOS they live under
     # ~/Library/Application Support/nushell); modules + overlays are ours and
     # are picked up via NU_LIB_DIRS in shell.nix. Subdir links, not the whole

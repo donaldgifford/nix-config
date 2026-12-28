@@ -21,6 +21,23 @@
         "type": "github"
       }
     },
+    "amber-rex": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798023028,
+        "narHash": "sha256-RjZHrkA5Cf9z4Vs5z+XFx/xK7Nm/UpSgqhz3zjvMfFs=",
+        "owner": "rawnly",
+        "repo": "amber",
+        "rev": "34fea0be0ae99c3bbb2a67f938a8bf355d058471",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rawnly",
+        "ref": "v0.2.5",
+        "repo": "amber",
+        "type": "github"
+      }
+    },
     "disko": {
       "inputs": {
         "nixpkgs": [
@@ -265,6 +282,7 @@
     "root": {
       "inputs": {
         "_1password-shell-plugins": "_1password-shell-plugins",
+        "amber-rex": "amber-rex",
         "disko": "disko",
         "herdr": "herdr",
         "home-manager": "home-manager",
