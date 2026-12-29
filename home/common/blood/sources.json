@@ -1,17 +1,17 @@
 {
-  "version": "0.0.23",
+  "version": "0.0.26",
   "archives": {
     "aarch64-darwin": {
       "host": "macos-arm64",
-      "sha256": "f211878a859e2c230a952092a10b07979783afc18d68ab321f4ea927c3e34355"
+      "sha256": "d057a989731a975d68da322a5cee546b72dff5a0553ae9a7df0bf3cdbe2bf028"
     },
     "aarch64-linux": {
       "host": "linux-arm64",
-      "sha256": "d91624e00ac7560d213b17b6e0e44bd147710971a15a4fbd6985bf6efb506d7e"
+      "sha256": "5dfb7513c951b806aa32caf6c2bfedefd07e509571634624f5f27062ad219870"
     },
     "x86_64-linux": {
       "host": "linux-x86_64",
-      "sha256": "22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a"
+      "sha256": "48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6"
     }
   }
 }
