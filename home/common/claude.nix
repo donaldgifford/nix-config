@@ -150,6 +150,17 @@ in
           effortLevel = "medium";
         };
       };
+      # Read-only or cosmetic rex commands that every session runs on start
+      # (the Rex session hook asks for them), allowed without a prompt.
+      # Unlike enabledPlugins, a list is replaced whole on each switch: an
+      # "always allow" saved to user settings on a host is lost unless it is
+      # added here too.
+      permissions.allow = [
+        "Bash(rex session rename:*)"
+        "Bash(rex whoami:*)"
+        "Bash(rex hosts:*)"
+        "Bash(rex skill show:*)"
+      ];
       statusLine = {
         command = "bash ~/.claude/statusline-command.sh";
         type = "command";
