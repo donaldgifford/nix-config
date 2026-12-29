@@ -13,5 +13,8 @@
       "host": "linux-x86_64",
       "sha256": "48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6"
     }
+  },
+  "nvim": {
+    "hash": "sha256-J7tiDlP1W1W33qO6UlYSriQoOs7nIkn65PVVics2/u0="
   }
 }

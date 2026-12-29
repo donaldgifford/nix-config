@@ -56,7 +56,7 @@ bump-claude version="":
     echo "claude-code: $old -> $version (stable channel: $(curl -fsSL "$base/stable"))"
     echo "changelog: https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md"
 
-# Pin Blood to a release (default: upstream's latest), checksums from its SHA256SUMS.txt: just bump-blood 0.0.21
+# Pin Blood to a release (default: upstream's latest), checksums from its SHA256SUMS.txt, plus the hash of its Neovim files: just bump-blood 0.0.21
 [group('update')]
 bump-blood version="":
     #!/usr/bin/env bash
@@ -77,7 +77,20 @@ bump-blood version="":
       [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo "error: no checksum for $host in the $version release" >&2; exit 1; }
       jq --arg s "$system" --arg sha "$sha" '.archives[$s].sha256 = $sha' "$tmp" > "$tmp.new" && mv "$tmp.new" "$tmp"
     done
-    jq --arg v "$version" '.version = $v' "$tmp" > "$file"
+    # The Neovim files (blood/nvim.nix) are a checkout of the same tag. Nix
+    # has no checksum to read for those, so build once with an empty hash and
+    # take the real one from the mismatch error. On any failure sources.json
+    # goes back to what it was.
+    cp "$file" "$tmp.orig"
+    jq --arg v "$version" '.version = $v | .nvim.hash = ""' "$tmp" > "$file"
+    nvim='(builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.${builtins.currentSystem}.callPackage ./home/common/blood/nvim.nix {}'
+    hash=$(nix build --no-link --impure --expr "$nvim" 2>&1 | awk '$1 == "got:" { print $2 }') || true
+    if [[ ! "$hash" =~ ^sha256-[A-Za-z0-9+/]{43}=$ ]]; then
+      cp "$tmp.orig" "$file"; rm -f "$tmp.orig"
+      echo "error: could not fetch editors/nvim at v$version" >&2; exit 1
+    fi
+    rm -f "$tmp.orig"
+    jq --arg v "$version" --arg h "$hash" '.version = $v | .nvim.hash = $h' "$tmp" > "$file"
     echo "blood: $old -> $version"
     echo "release notes: https://github.com/$repo/releases/tag/v$version"
 
