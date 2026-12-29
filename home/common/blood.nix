@@ -11,4 +11,8 @@
 # Nix, so old ones have to be deleted by hand.
 {
   home.packages = [ (pkgs.callPackage ./blood/package.nix { }) ];
+
+  # Blood's Neovim files, from the same release (blood/nvim.nix). lazy.nvim
+  # loads this directory as a local plugin: config/nvim/lua/plugins/blood.lua.
+  xdg.dataFile."nvim/blood-nvim".source = "${pkgs.callPackage ./blood/nvim.nix { }}/editors/nvim";
 }
