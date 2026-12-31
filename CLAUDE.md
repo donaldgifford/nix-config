@@ -60,6 +60,8 @@ deadnix .          # find unused nix code
 
 **`hosts/common/headless.nix`** — server setup shared by both NixOS hosts: key-only SSH, Tailscale, network watchdog, rootless Docker, no sleep, linger, `op` CLI only.
 
+**`home/common/cluster-reader.nix`** — Linux hosts only: read-only `kubectl` and `talosctl` for the homelab cluster. `cluster-reader-render` writes `~/.kube/config` and `~/.talos/config` from the 1Password `homelab` vault on every switch (and by hand after a Talos certificate renewal). The Kubernetes token is read from 1Password on each call and never written to disk. No admin credentials belong on these hosts.
+
 **`backup/`** — Historical config iterations. Not used by the active flake.
 
 ## Key Patterns

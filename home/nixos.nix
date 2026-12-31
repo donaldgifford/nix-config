@@ -21,6 +21,8 @@
     ./common/onepassword-plugins.nix
     ./common/ci-status.nix
     ./common/rex.nix
+    # Linux only: read-only kubectl and talosctl for the homelab cluster.
+    ./common/cluster-reader.nix
     # Not ./common/temporal-oidc.nix: it stores its refresh token in the macOS
     # Keychain.
   ];
