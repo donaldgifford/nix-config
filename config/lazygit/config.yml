@@ -28,3 +28,8 @@ gui:
     # which derives this from the nvim colorscheme's Normal fg
     defaultFgColor:
       - "#a9b1d6"
+
+# mise pins the version (config/mise/conf.d/global.toml). The mise build is an
+# upstream release binary, which would otherwise offer to replace itself.
+update:
+  method: never
