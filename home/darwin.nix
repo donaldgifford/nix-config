@@ -51,6 +51,7 @@
   # Names this machine in Claude Code's telemetry (resource block, metric
   # labels, events). No spaces in the value. See home/common/claude.nix.
   programs.claude-code.settings.env.OTEL_RESOURCE_ATTRIBUTES = "host.name=donald-mbp";
+  programs.codex.settings.otel.resource_attributes."host.name" = "donald-mbp";
 
   home.sessionPath = [
     "$HOME/.local/bin"
