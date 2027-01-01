@@ -1,7 +1,7 @@
 -- Blood (https://blood-lang.org): filetype, indentation, Tree-sitter and LSP,
 -- following editors/nvim/README.md in the Blood repository.
--- The `blood` binary and the editor files both come from Nix, at the same
--- release (home/common/blood.nix).
+-- The `blood` binary comes from mise and the editor files from Nix
+-- (home/common/blood.nix).
 
 -- Linked here by Home Manager. Absent until the host has switched to a
 -- generation that has it; the plugin is skipped then.

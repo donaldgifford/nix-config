@@ -1,18 +1,38 @@
-{ pkgs, ... }:
+{
+  lib,
+  pkgs,
+  ...
+}:
 
 # Blood (https://blood-lang.org), a pre-alpha language being tried out.
-# Packaged here because nixpkgs does not carry it: see blood/package.nix.
-# This is the default version, for unpinned projects: `just bump-blood`.
-# `blood update` refuses to touch it, and `blood toolchain default` has no
-# effect because ~/.blood/bin is not on PATH.
 #
-# A project picks its own version with `blood toolchain use X.Y.Z`. `blood`
-# then downloads that toolchain to ~/.blood/toolchains and runs it, outside
-# Nix, so old ones have to be deleted by hand.
+# The toolchain comes from mise, not Nix: `blood` in
+# config/mise/conf.d/global.toml is the default version on every host, and a
+# project sets its own with `blood = "X.Y.Z"` in its mise.toml. mise installs
+# upstream's release archive untouched, which Blood needs: the standard
+# library only loads in the compiler binary it was built with. On NixOS that
+# binary runs through nix-ld, which both Linux hosts enable.
+#
+# Leave Blood's own version switching alone (`blood update`, `blood toolchain
+# use`): `blood update` would replace the binary inside mise's install, and
+# the version would no longer be the one mise reports.
+#
+# What Nix still provides: a C compiler for Blood on Linux, and the Neovim
+# files.
+let
+  # Blood links with the system C compiler. macOS has the Xcode Command Line
+  # Tools; NixOS has nothing at a standard path, so Linux gets a clang that
+  # links with lld (Blood needs Clang 16+).
+  cc = pkgs.clangStdenv.cc.override { inherit (pkgs.llvmPackages) bintools; };
+in
 {
-  home.packages = [ (pkgs.callPackage ./blood/package.nix { }) ];
+  # Through mise's own environment, so it reaches every way Blood is started:
+  # shells, shims and `mise exec`.
+  programs.mise.globalConfig.env = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    BLOOD_CC = "${cc}/bin/cc";
+  };
 
-  # Blood's Neovim files, from the same release (blood/nvim.nix). lazy.nvim
-  # loads this directory as a local plugin: config/nvim/lua/plugins/blood.lua.
+  # Blood's Neovim files (blood/nvim.nix). lazy.nvim loads this directory as
+  # a local plugin: config/nvim/lua/plugins/blood.lua.
   xdg.dataFile."nvim/blood-nvim".source = "${pkgs.callPackage ./blood/nvim.nix { }}/editors/nvim";
 }

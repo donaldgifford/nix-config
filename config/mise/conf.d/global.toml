@@ -1,6 +1,9 @@
 [tool_alias]
 # docz-review ships in docz's GitHub releases; pinned under [tools] below.
 docz-review = "github:donaldgifford/docz"
+# Blood is not in the mise registry. With the alias a project pins its own
+# version as `blood = "X.Y.Z"` in its mise.toml.
+blood = "github:anomalyco/blood"
 
 [tools]
 
@@ -123,6 +126,14 @@ cilium-cli = "0.20.0"
 # renovate: datasource=github-releases depName=cilium/hubble
 cilium-hubble = "1.19.4"
 
+
+# ── Blood ─────────────────────────────────────────────────────────────────────
+# The default version on every host; projects override it in their own
+# mise.toml. Bump with `just bump-blood`, which also moves the Neovim files
+# (home/common/blood). A Renovate bump of this line alone is fine: the editor
+# files then trail until the next `just bump-blood`.
+# renovate: datasource=github-releases depName=anomalyco/blood
+blood = "0.0.30"
 
 # ── Rust ──────────────────────────────────────────────────────────────────────
 # rust-analyzer uses date-formatted releases — skip renovate

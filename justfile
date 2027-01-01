@@ -56,41 +56,36 @@ bump-claude version="":
     echo "claude-code: $old -> $version (stable channel: $(curl -fsSL "$base/stable"))"
     echo "changelog: https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md"
 
-# Pin Blood to a release (default: upstream's latest), checksums from its SHA256SUMS.txt, plus the hash of its Neovim files: just bump-blood 0.0.21
+# Pin Blood to a release (default: upstream's latest): the mise pin and its Neovim files. just bump-blood 0.0.21
 [group('update')]
 bump-blood version="":
     #!/usr/bin/env bash
     set -eu -o pipefail
     cd {{ flake }}
     repo=anomalyco/blood
+    pins=config/mise/conf.d/global.toml
     file=home/common/blood/sources.json
     version='{{ version }}'
     [[ -n "$version" ]] || version=$(gh api "repos/$repo/releases/latest" --jq .tag_name)
     version=${version#v}
-    old=$(jq -r .version "$file")
-    sums=$(curl -fsSL "https://github.com/$repo/releases/download/v$version/SHA256SUMS.txt")
-    tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
-    cp "$file" "$tmp"
-    for system in $(jq -r '.archives | keys[]' "$file"); do
-      host=$(jq -r --arg s "$system" '.archives[$s].host' "$file")
-      sha=$(awk -v n="blood-$version-$host.tar.gz" '$2 == n { print $1 }' <<<"$sums")
-      [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo "error: no checksum for $host in the $version release" >&2; exit 1; }
-      jq --arg s "$system" --arg sha "$sha" '.archives[$s].sha256 = $sha' "$tmp" > "$tmp.new" && mv "$tmp.new" "$tmp"
-    done
-    # The Neovim files (blood/nvim.nix) are a checkout of the same tag. Nix
+    [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "error: '$version' is not a version" >&2; exit 1; }
+    old=$(awk -F'"' '/^blood = "[0-9.]+"$/ { print $2 }' "$pins")
+    [[ -n "$old" ]] || { echo "error: no blood pin in $pins" >&2; exit 1; }
+    # The Neovim files (blood/nvim.nix) are a checkout of the release tag. Nix
     # has no checksum to read for those, so build once with an empty hash and
-    # take the real one from the mismatch error. On any failure sources.json
-    # goes back to what it was.
-    cp "$file" "$tmp.orig"
-    jq --arg v "$version" '.version = $v | .nvim.hash = ""' "$tmp" > "$file"
+    # take the real one from the mismatch error. On any failure nothing is
+    # changed.
+    orig=$(mktemp); trap 'rm -f "$orig"' EXIT
+    cp "$file" "$orig"
+    jq --arg v "$version" '.version = $v | .nvim.hash = ""' "$orig" > "$file"
     nvim='(builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.${builtins.currentSystem}.callPackage ./home/common/blood/nvim.nix {}'
     hash=$(nix build --no-link --impure --expr "$nvim" 2>&1 | awk '$1 == "got:" { print $2 }') || true
     if [[ ! "$hash" =~ ^sha256-[A-Za-z0-9+/]{43}=$ ]]; then
-      cp "$tmp.orig" "$file"; rm -f "$tmp.orig"
+      cp "$orig" "$file"
       echo "error: could not fetch editors/nvim at v$version" >&2; exit 1
     fi
-    rm -f "$tmp.orig"
-    jq --arg v "$version" --arg h "$hash" '.version = $v | .nvim.hash = $h' "$tmp" > "$file"
+    jq --arg v "$version" --arg h "$hash" '.version = $v | .nvim.hash = $h' "$orig" > "$file"
+    perl -pi -e "s/^blood = \"[0-9.]+\"\$/blood = \"$version\"/" "$pins"
     echo "blood: $old -> $version"
     echo "release notes: https://github.com/$repo/releases/tag/v$version"
 
