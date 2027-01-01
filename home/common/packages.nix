@@ -21,7 +21,7 @@
       jq
       yq-go
       delta
-      lazygit
+      # lazygit comes from mise (config/mise/conf.d/global.toml).
       httpie
       tree
       watch

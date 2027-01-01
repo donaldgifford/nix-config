@@ -182,6 +182,11 @@ typst = "0.15.1"
 "npm:wrangler" = "4.118.0"
 # renovate: datasource=github-releases depName=orhun/git-cliff
 git-cliff = "2.13.1"
+# From mise, not nixpkgs: there a new release only arrives with a bump of
+# the whole nixpkgs pin (kernel and all). Rex starts it by shim path, since
+# mise tools are not on the Rex server's PATH (config/rex/init.lua).
+# renovate: datasource=github-releases depName=jesseduffield/lazygit
+lazygit = "0.69.0"
 # renovate: datasource=github-releases depName=gruntwork-io/boilerplate
 boilerplate = "0.15.0"
 # renovate: datasource=github-releases depName=anchore/syft

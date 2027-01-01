@@ -17,7 +17,12 @@ end
 -- ── Lazygit popup ────────────────────────────────────────────────────────
 -- Floating layer in the focused pane's directory; closes when lazygit exits.
 -- Tried as a split in #159 and moved back to floating.
+-- lazygit is a mise tool, started by its shim path: Rex starts the command
+-- with the server's PATH, which has no mise tools on it. $HOME is left for
+-- the pane's shell to expand: this file is read on the Mac, but the popup can
+-- open on another host (the Beelink), where HOME differs.
 local TERMINAL = "com.superlogical.terminal"
+local LAZYGIT = { "/bin/sh", "-c", 'exec "$HOME/.local/share/mise/shims/lazygit"' }
 
 local function focused_dir(ctx)
   -- Ask where the foreground process really is. "pwd" only knows what a
@@ -54,13 +59,13 @@ rex.action({
   description = "Open lazygit in a floating layer, in the focused pane's directory",
   category = "Tools",
   keywords = "git lg commit diff", -- command palette search
-  run = popup({ "lazygit" }),
+  run = popup(LAZYGIT),
 })
 rex.bind("ctrl+cmd+g", "lazygit_popup") -- no Rex default uses this chord
 
 -- ── GitHub popups ────────────────────────────────────────────────────────
 -- gh extensions, both TUIs: gh-dash (PRs and issues) and gh-enhance (Actions
--- runs of the pane's repo). `gh` is the Nix one, found by name like lazygit.
+-- runs of the pane's repo). `gh` is the Nix one, found by name.
 -- Not the mise shim: gh has no mise version set, so the shim only works by
 -- falling through to another gh on PATH.
 rex.action({
@@ -86,10 +91,8 @@ rex.action({
 -- be read next to the work. With no file argument `mdd` lists the Markdown
 -- files of the focused pane's repo or directory: type to filter, enter to
 -- open, ctrl+p for the list again, q to close.
--- The mise shim, by path: Rex starts the command with the server's PATH,
--- which has no mise tools on it ("command not found: mdd"). $HOME is left
--- for the pane's shell to expand: this file is read on the Mac, but the
--- split can open on another host (the Beelink), where HOME differs.
+-- The mise shim, by path, for the same reason as lazygit above ("command
+-- not found: mdd" otherwise).
 local MDD = { "/bin/sh", "-c", 'exec "$HOME/.local/share/mise/shims/mdd"' }
 
 rex.action({
@@ -106,7 +109,6 @@ rex.action({
       focus = true,
       layout = rex.layout.block({
         flavor = TERMINAL .. ".shell",
-        -- lazygit above is found by name because it comes from Nix.
         options = { command = MDD, cwd = focused_dir(ctx) },
       }),
     })
