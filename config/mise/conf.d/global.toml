@@ -223,4 +223,4 @@ imagemagick = "7.1.2-31"
 # Sandboxed runtime for AI agents. The release also ships gateway, prover,
 # sandbox and supervisor archives, so each platform names the CLI archive.
 # renovate: datasource=github-releases depName=ai-openshell/openshell
-"github:ai-openshell/openshell" = { version = "0.1.14", platforms = { linux-x64 = { asset_pattern = "openshell-x86_64-unknown-linux-musl.tar.gz" }, linux-arm64 = { asset_pattern = "openshell-aarch64-unknown-linux-musl.tar.gz" }, macos-arm64 = { asset_pattern = "openshell-aarch64-apple-darwin.tar.gz" } } }
+"github:ai-openshell/openshell" = { version = "0.1.15", platforms = { linux-x64 = { asset_pattern = "openshell-x86_64-unknown-linux-musl.tar.gz" }, linux-arm64 = { asset_pattern = "openshell-aarch64-unknown-linux-musl.tar.gz" }, macos-arm64 = { asset_pattern = "openshell-aarch64-apple-darwin.tar.gz" } } }
